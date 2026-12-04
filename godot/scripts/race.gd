@@ -42,6 +42,7 @@ var touching_riders := {}
 var trauma := 0.0
 var look_back := false
 var jump_presses := 0
+var trick_press := 0
 var jump_down := false
 var dust_vis := 0.0            # игрок в облаке пыли (HUD)
 var new_record := ""
@@ -53,11 +54,13 @@ var snap_local_t := 0.0          # и когда он пришёл (наши ч�
 var net_menu := false            # сетевая гонка: открыт экран выхода (гонка не стоит)
 var net_fix := {"hard": 0, "soft": 0.0}   # клиент: сколько раз хост поправил своего гонщика (для проверки)
 var local_hist: Array = []       # клиент: где был свой гонщик [наше время, положение] — для сверки со снимками хоста
-const PHYSICAL := ["drift_start", "drift_lvl", "drift_boost", "drift_cut", "jump", "jump_lift", "double_jump", "ramp", "land", "wall", "trick", "trick_land", "trick_fail", "combo", "draft"]
+const PHYSICAL := ["drift_start", "drift_lvl", "drift_boost", "drift_cut", "jump", "jump_lift", "double_jump", "ramp", "land", "wall", "trick", "draft"]
 var crowd: RaceCrowd             # зрители у трассы (только вид)
 var missiles: Array = []         # [{s, lat, y, owner, target, life, node}] — ЖЕЛЕЗЯКИ в полёте
 var weather: RaceWeather       # погода и случайные ситуации (race_weather.gd)
+var track_events: RaceEvents     # динамические события трассы (race_events.gd, DYNAMIC EVENTS V1)
 var cam_snap := false
+var style_music: RaceStyleMusic  # адаптивная музыка по рангу стиля своего гонщика (интерфейс; race_style_music.gd)
 var finale := false             # игрок финишировал: финиш под «Династию», управление закрыто (race_results.gd)
 var records_done := false
 var top_kmh := 0.0              # статистика игрока для экрана результатов — только настоящие замеры
@@ -89,10 +92,19 @@ func setup(m, c: Dictionary) -> void:
 	add_child(weather)
 	# в заезде на время случайных ситуаций нет никогда — рекорд должен быть честным, что бы ни пришло в cfg
 	weather.setup(self, String(cfg.get("weather", "clear")), bool(cfg.get("happenings", true)) and String(cfg.get("mode", "single")) != "time", rng.randi())
+	track_events = RaceEvents.new()
+	add_child(track_events)
+	track_events.setup(self, bool(cfg.get("happenings", true)) and String(cfg.get("mode", "single")) != "time", hash("events:%d" % rng.seed))   # своё зерно: общий rng гонки не сдвигается
+	if track.data.has("slicks"):
+		_place_course_slicks.call_deferred()
 	cam = ChaseCamera.new()
 	cam.far = 600.0
 	add_child(cam)
 	cam.current = true
+	if track.id == "irkutsky_trakt" and DisplayServer.get_name() != "headless":
+		var guide := preload("res://scripts/race_recovery_guide.gd").new()
+		add_child(guide)
+		guide.setup(self)
 	# ворота контрольных точек — только вид (race_gates.gd), логика проезда остаётся в _pass_gate
 	var gates_vis = preload("res://scripts/race_gates.gd").new()
 	add_child(gates_vis)
@@ -117,6 +129,14 @@ func _spawn_riders() -> void:
 		if String(cfg.get("mode", "single")) == "single":
 			for k in RaceData.RIVALS.size():
 				list.append({"id": RaceData.RIVALS[k], "kind": "bot", "peer": 1})
+	# характеры ботов (RaceBotProfiles): по зерну гонки, своё зерно — общий rng гонки не сдвигается;
+	# участник может принести свой характер ("bot_profile") — для будущей системы персонажей
+	var n_bots := 0
+	for d0 in list:
+		if String((d0 as Dictionary).get("kind", "")) == "bot":
+			n_bots += 1
+	var profiles := RaceBotProfiles.assign(n_bots, hash("bots:%d" % rng.seed))
+	var bot_k := 0
 	for k in list.size():
 		var d: Dictionary = list[k]
 		var r := RaceRider.new()
@@ -132,10 +152,12 @@ func _spawn_riders() -> void:
 		r.next_gate = 0
 		if r.kind == "bot":
 			var ai := RaceAI.new()
-			ai.setup(r, self, String(cfg.get("level", "normal")), rng.randi())
+			ai.setup(r, self, String(cfg.get("level", "normal")), rng.randi(), String(d.get("bot_profile", profiles[bot_k])))
+			bot_k += 1
 			r.ai = ai
 		if r.kind == "local":
 			local = r
+			style_music = RaceStyleMusic.new().setup(r.rider_id, r.style)
 		if online and not authority and r.kind == "remote":
 			r.puppet = true                      # клиент: чужие гонщики — по снимкам хоста
 		riders.append(r)
@@ -232,6 +254,9 @@ func _physics_process(dt: float) -> void:
 	_tethers_tick(dt)
 	_pads_tick()
 	weather.tick(dt)
+	track_events.tick(dt)
+	for r: RaceRider in riders:
+		r.settle_air_landing()
 	_rank()
 	_catchup(dt)
 	if state == "done":
@@ -253,7 +278,9 @@ func _input_of(r: RaceRider, dt: float) -> RaceInput:
 		var jump := jump_presses > 0
 		if jump:
 			jump_presses -= 1
-		return RaceInput.from_actions(float(RaceSave.v("steer")), jump, Input.is_action_just_pressed("race_item"))
+		var trick := trick_press
+		trick_press = 0
+		return RaceInput.from_actions(float(RaceSave.v("steer")), jump, Input.is_action_just_pressed("race_item"), trick)
 	if r.kind == "bot" and r.ai != null:
 		return r.ai.think(dt)
 	if r.kind == "remote":
@@ -261,6 +288,8 @@ func _input_of(r: RaceRider, dt: float) -> RaceInput:
 		inp.jump = r.net_jump_pending > 0
 		if inp.jump:
 			r.net_jump_pending -= 1
+		inp.trick = r.net_trick_pending
+		r.net_trick_pending = 0
 		r.net_input = _sticky(inp)
 		return inp
 	return RaceInput.new()
@@ -306,12 +335,15 @@ func _bumps() -> void:
 				continue
 			var impact := maxf(0.0, closing)
 			var alignment := impact / maxf(0.001, relative.length())
-			var rebound := maxf(separation, RaceRider.rebound_speed(impact, alignment))
+			var rebound := maxf(separation, RaceRider.rebound_speed(impact, alignment, true))
+			# массы: тяжёлый получает меньшую долю импульса (при равных массах — пополам, как было)
+			var wa := 2.0 * rb.mass_k / (ra.mass_k + rb.mass_k)
+			var wb := 2.0 * ra.mass_k / (ra.mass_k + rb.mass_k)
 			var friction := float(RaceData.PHYS.wall_friction) * alignment * clampf(closing / float(RaceData.PHYS.wall_full_impact_speed), 0.0, 1.0)
 			var impulse := n * (closing + rebound) + relative.slide(n) * friction
 			var point := (ra.global_position + rb.global_position) * 0.5
-			ra.rider_contact(-n, va, va - impulse, rebound, impact, point)
-			rb.rider_contact(n, vb, vb + impulse, rebound, impact, point)
+			ra.rider_contact(-n, va, va - impulse * wa, rebound * wa, impact * wa, point)
+			rb.rider_contact(n, vb, vb + impulse * wb, rebound * wb, impact * wb, point)
 			if not touching_riders.has(pair):
 				touching_riders[pair] = true
 				ra.ev("bump", rb.slot)
@@ -331,10 +363,10 @@ func _rings_tick() -> void:
 			var d: Vector3 = r.global_position + Vector3(0, 0.6, 0) - (rg["pos"] as Vector3)
 			var along := d.dot(rg["tan"] as Vector3)
 			var key := "%d_%d" % [k, r.slot]
-			if absf(along) < 0.9 and (d - (rg["tan"] as Vector3) * along).length() < float(P["ring_r"]) * float(P["ring_vis"]) - 0.15 and t - float(ring_cd.get(key, -9.0)) > 2.0:
+			if absf(along) < 0.9 and (d - (rg["tan"] as Vector3) * along).length() < float(P["ring_r"]) * float(P["ring_vis"]) - 0.15 and t - float(ring_cd.get(key, -9.0)) > 2.0 and not r.air_rings.has(k):
 				ring_cd[key] = t
-				var mul: float = r.combo_add(150)
-				r.gain_turbo(float(P["ring_turbo"]) * mul)
+				r.air_rings[k] = true
+				r.gain_turbo(float(P["ring_turbo"]))
 				r.boost_t = maxf(r.boost_t, float(P["ring_boost"]))
 				r.ev("ring", k)
 
@@ -398,25 +430,38 @@ func _progress(r: RaceRider, dt: float) -> void:
 	else:
 		rel = minf(rel, track.from_start(float(track.gates[r.next_gate]["s"])) + 1.0)
 	r.dist = r.lap * track.L + rel
-	# против движения
-	if absf(r.speed) > 3.0 and r.vdir.dot(r.proj["tan"]) * signf(r.speed) < -0.45:
-		r.wrong_t += dt
-	else:
-		r.wrong_t = maxf(0.0, r.wrong_t - dt * 2.0)
+	_update_wrong_way(r,dt)
 	# упал в канаву, с крыши или застрял: высота считается от дороги под гонщиком (на крышах дорога высоко)
 	var ry: float = track.road_y(r.proj)
+	if r.has_meta("fell") and r.is_on_floor() and r.global_position.y >= ry:
+		r.remove_meta("fell")
 	if r.global_position.y < ry - 0.6 and not r.has_meta("fell") and (ry < 0.5 or track.in_gap(int(r.proj["i"])) or r.global_position.y < ry - 2.0):
 		r.set_meta("fell", true)
 		r.ev("fall", 0)
 	if r.global_position.y < ry + RaceTrack.KILL_Y:
 		r.remove_meta("fell")
 		respawn(r)
-	elif go and r.pushing_drive and r.is_on_floor() and r.get_real_velocity().length_squared() < 1.0 and r.spin_t <= 0.0 and not r.finished:
+	elif go and r.pushing_drive and r.is_on_floor() and r.get_real_velocity().length_squared() < 1.0 and r.spin_t <= 0.0 and not r.finished and not r.has_meta("on_roof"):
 		r.stuck_t += dt
 		if r.stuck_t > float(RaceData.PHYS["stuck"]):
 			respawn(r)
 	else:
 		r.stuck_t = 0.0
+
+func _update_wrong_way(r: RaceRider, dt: float) -> void:
+	var against := false
+	if track.id == "irkutsky_trakt":
+		var motion := r.get_real_velocity()
+		motion.y = 0.0
+		var path: Vector3 = r.proj["tan"]
+		path.y = 0.0
+		against = motion.length_squared()>9.0 and motion.normalized().dot(path.normalized()) < -0.47
+	else:
+		against = absf(r.speed)>3.0 and r.vdir.dot(r.proj["tan"])*signf(r.speed) < -0.45
+	if against and track_events != null and track_events.excuse_wrong_way(r):
+		against = false                          # развернулся перед закрытым шлагбаумом на срезке — это не «не туда»
+	var recover := 3.0 if track.id == "irkutsky_trakt" else 2.0
+	r.wrong_t = r.wrong_t+dt if against else maxf(0.0,r.wrong_t-dt*recover)
 
 func _pass_gate(r: RaceRider) -> void:
 	var k := r.next_gate
@@ -477,23 +522,14 @@ func _rank() -> void:
 	for k in list.size():
 		(list[k] as RaceRider).rank = k + 1
 
-func _catchup(dt: float) -> void:
-	if String(cfg.get("mode", "single")) != "single" or local == null:
-		return
-	var C := RaceData.CATCHUP
+## Догоняющего механизма у ботов больше нет (ADVANCED BOT PERSONALITIES V1): прежде он тайно менял их предел
+## скорости (±4 %, +3,5 % на последнем круге у «СРЕЗАЛЫ») по отрыву от игрока — скрытое преимущество и
+## принудительное выравнивание мест. Теперь предел у всех один (pace = 1); темп бота задают уровень и характер
+## (race_ai.gd) — только через его же газ и тормоз.
+func _catchup(_dt: float) -> void:
 	for r in riders:
-		if r.kind != "bot":
-			continue
-		var gap: float = r.dist - local.dist
-		var want := 1.0
-		if gap > float(C["ahead"]):
-			want = float(C["down"])
-		elif gap < -float(C["behind"]):
-			want = float(C["up"])
-		# характер «прибавляет к финишу»: на последнем круге этот соперник едет чуть быстрее (честно — тем же газом)
-		if r.ai != null and r.lap >= laps - 1:
-			want += float((r.ai.style as Dictionary).get("late_push", 0.0))
-		r.pace = move_toward(r.pace, want, dt * 0.05)
+		if r.kind == "bot":
+			r.pace = 1.0
 
 # ---------------- предметы ----------------
 func _boxes_tick(dt: float) -> void:
@@ -678,15 +714,31 @@ func _missiles_tick(dt: float) -> void:
 					fx.poof(p, 0.8, Color(0.5, 0.45, 0.4))
 				n.queue_free()
 
-func _hazard(kind: String, p: Vector3, rad: float, life: float, own: RaceRider) -> void:
+func _place_course_slicks() -> void:
+	for row in track.data["slicks"]:
+		var i := track.nearest_main(Vector3(row[0],0,row[1]))
+		var p := track.P[i]+track.T[i].cross(Vector3.UP)*float(row[2])
+		_hazard("soap",p,float(row[3]),INF,null,true)
+
+func _hazard(kind: String, p: Vector3, rad: float, life: float, own: RaceRider, course_slick := false) -> void:
+	var surface_normal := Vector3.UP
+	if kind == "soap":
+		var cast := PhysicsRayQueryParameters3D.create(p+Vector3.UP*0.52,p-Vector3.UP*18.0,1)
+		var floor_hit := get_world_3d().direct_space_state.intersect_ray(cast)
+		if not floor_hit.is_empty() and (floor_hit["normal"] as Vector3).y>0.60:
+			p = floor_hit["position"]
+			surface_normal = floor_hit["normal"]
 	var n := Node3D.new()
 	n.position = p
 	add_child(n)
 	if kind == "soap":
+		n.basis = Basis(Quaternion(Vector3.UP,surface_normal))
 		var pd := RaceItems.puddle(rad)
 		n.add_child(pd)
-		pd.scale = Vector3(0.1, 1.0, 0.1)
-		pd.create_tween().tween_property(pd, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if not course_slick:
+			pd.scale = Vector3(0.1,1,0.1)
+			pd.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(
+				pd,"scale",Vector3.ONE,0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	elif kind == "dust_bomb":
 		# мешок падает на дорогу и лопается: дальше — облако (частицы в _hazards_tick)
 		var bag := RaceItems.model("dust_bomb", 1.5)
@@ -697,18 +749,23 @@ func _hazard(kind: String, p: Vector3, rad: float, life: float, own: RaceRider) 
 		tw.tween_property(bag, "scale", Vector3(2.4, 0.5, 2.4), 0.07)
 		tw.tween_callback(bag.queue_free)
 	hazard_id += 1
-	hazards.append({"kind": kind, "pos": p, "r": rad, "life": life, "owner": own, "hits": 0, "hit": {}, "node": n, "age": 0.0, "id": hazard_id})
-	if net != null and authority:
+	hazards.append({"kind":kind,"pos":p,"r":rad,"life":life,"owner":own,"hits":0,
+		"hit":{},"node":n,"age":0.0,"id":hazard_id,"course":course_slick,"normal":surface_normal})
+	if net != null and authority and not course_slick:
 		net.send_hazard(hazard_id, kind, p, rad)
 
 func _hazards_tick(dt: float) -> void:
 	for h in hazards.duplicate():
 		h["life"] = float(h["life"]) - dt
 		h["age"] = float(h["age"]) + dt
-		var n: Node3D = h["node"]
 		if h["kind"] == "dust" or h["kind"] == "dust_bomb":
 			if fmod(float(h["age"]), 0.25) < dt:
 				fx.dust(h["pos"] as Vector3 + Vector3(randf_range(-1.5, 1.5), 0.5, randf_range(-1.5, 1.5)), 4, Color(0.62, 0.57, 0.5, 0.8), 1.4, 0.3)
+		if h["kind"] == "soap":
+			_soap_tick(h)
+			if not h["course"] and (float(h["life"])<=0.0 or int(h["hits"])>=int(RaceData.ITEMS["soap"]["hits"])):
+				_remove_hazard(h)
+			continue
 		for r in riders:
 			if r.disconnected or (h["hit"] as Dictionary).has(r.slot):
 				continue
@@ -719,18 +776,43 @@ func _hazards_tick(dt: float) -> void:
 			if d.length() < float(h["r"]) + 0.4:
 				(h["hit"] as Dictionary)[r.slot] = true
 				var id: String = h["kind"]
-				if id == "soap":
-					if r.spin_out(float(RaceData.ITEMS["soap"]["spin"]), id):
-						h["hits"] = int(h["hits"]) + 1
-				elif r.hit_by(id):
+				if r.hit_by(id):
 					r.add_slow("dust", float(RaceData.ITEMS["dust_bomb"]["slow"]), float(RaceData.ITEMS["dust_bomb"]["t"]))
 					r.ev("hit", id)
-		if float(h["life"]) <= 0.0 or int(h["hits"]) >= int(RaceData.ITEMS["soap"]["hits"]):
-			hazards.erase(h)
-			if is_instance_valid(n):
-				n.queue_free()
-			if net != null and authority:
-				net.send_hazard_end(int(h["id"]))
+		if float(h["life"]) <= 0.0:
+			_remove_hazard(h)
+
+func _soap_tick(h: Dictionary) -> void:
+	var node: Node3D = h["node"]
+	var visual := node.get_child(0) as Node3D
+	var radius := float(h["r"])*visual.scale.x
+	var normal: Vector3 = h["normal"]
+	var center: Vector3 = h["pos"]
+	var hit: Dictionary = h["hit"]
+	var body_radius := float(RaceData.PHYS["radius"])
+	for r: RaceRider in riders:
+		if r.disconnected or r.finished or (r==h["owner"] and float(h["age"])<1.2):
+			continue
+		# Contact point of the rider's spherical collider against the road plane.
+		var foot := r.global_position + (Vector3.UP-normal)*body_radius
+		var distance := foot-center
+		var clearance := distance.dot(normal)
+		var planar := (distance-normal*clearance).length_squared()
+		if hit.has(r.slot):
+			if h["course"] and planar>pow(radius+0.28,2.0):
+				hit.erase(r.slot)
+			continue
+		if clearance>=-0.09 and clearance<=0.10 and planar<=radius*radius and r.is_on_floor():
+			hit[r.slot] = true
+			if r.spin_out(float(RaceData.ITEMS["soap"]["spin"]),"soap"):
+				h["hits"] = int(h["hits"])+1
+
+func _remove_hazard(h: Dictionary) -> void:
+	hazards.erase(h)
+	if is_instance_valid(h["node"]):
+		(h["node"] as Node).queue_free()
+	if net!=null and authority:
+		net.send_hazard_end(int(h["id"]))
 
 func _tethers_tick(dt: float) -> void:
 	for r in riders:
@@ -848,6 +930,11 @@ func standings() -> Array:
 
 # ---------------- события участников: эффекты, звук, HUD ----------------
 func on_rider_event(r: RaceRider, k: String, v) -> void:
+	if authority and r.air_t > 0.0:
+		if k == "roof_leave":
+			r.register_air_source("roof")
+		elif k in ["ring", "bus_clear", "cyl_clear", "trash_clear"]:
+			r.course_action(k, 150 if k == "ring" else 45, true)
 	if net != null and authority:
 		net.send_event(r.slot, k, v)
 	elif net != null and not authority and not (k in PHYSICAL):
@@ -855,6 +942,8 @@ func on_rider_event(r: RaceRider, k: String, v) -> void:
 	_show_event(r, k, v)
 
 func _show_event(r: RaceRider, k: String, v) -> void:
+	if track.id == "irkutsky_trakt" and k in ["jump","jump_lift","double_jump","ramp","land"]:
+		r.play_jump_pose(k)
 	var p: Vector3 = r.global_position
 	var me: bool = r == local
 	if me and hud != null and hud.tips != null:
@@ -953,22 +1042,44 @@ func _show_event(r: RaceRider, k: String, v) -> void:
 				_sfx("sfx_parry", -6.0, 1.5)
 				_sfx("sfx_charge", -8.0, 1.8)
 		"trick":
-			fx.ring(p + Vector3(0, 0.6, 0), 1.0, Color(1.0, 0.9, 0.4), 0.2)
+			var mode := clampi(int(v), 1, 5)
+			r.play_air_trick(mode)
+			var accent := Color("#ffe575") if mode != 2 and mode != 3 else Color("#ff8164")
+			fx.streaks(p + Vector3.UP * 0.85, -r.fwd(), 6, accent)
 			if me:
-				_sfx("sfx_roll", -6.0, 1.2 + 0.15 * int(v))
+				hud.trick_text(RaceData.AIR.titles[mode])
+				_sfx("sfx_roll", -9.0, 1.15)
 		"trick_land":
-			fx.flash(p + Vector3(0, 0.5, 0), 1.0 + 0.3 * int(v), Color(1.0, 0.85, 0.3), "star_08", 0.18)
-			fx.streaks(p + Vector3(0, 0.6, 0), -r.fwd(), 8 + 4 * int(v), Color(1.0, 0.9, 0.5))
+			r.trick_landed_visual(int(v))
+			fx.sparks(p + Vector3.UP * 0.42, Vector3.UP, 5 + 2 * int(v), Color("#ffe575"), 1.15, 80.0)
 			if me:
-				hud.trick_text(["ТРЮК!", "ДВОЙНОЙ ТРЮК!", "ТРОЙНОЙ ТРЮК!"][clampi(int(v) - 1, 0, 2)])
-				_sfx("sfx_charge", -5.0, 1.5)
-				shake(0.15)
+				hud.trick_text("PERFECT LANDING!")
+				_sfx("sfx_charge", -9.0, 1.45)
 		"trick_fail":
-			fx.dust(p + Vector3(0, 0.1, 0), 12, fx.DUST, 1.2)
+			r.trick_failed_visual()
+			r.land_kick = 1.0
 			if me:
 				hud.trick_text("НЕ ДОКРУТИЛ", true)
-				_sfx("sfx_scrape", -5.0, 0.9)
-				shake(0.35)
+				shake(0.18)
+		"combo_finish":
+			# длинное комбо закончилось чисто — турбо-импульс (у клиента ускорение показываем сразу, заряд — снимком)
+			if not authority and me:
+				var ci := clampi(int(v), 0, RaceStyleData.COMBO_BOOST.size() - 1)
+				r.boost_t = maxf(r.boost_t, float(RaceStyleData.COMBO_BOOST[ci]))
+			fx.flash(p + Vector3.UP * 0.6, 1.3, Color("#ffc23a"), "star_08", 0.22)
+			fx.streaks(p + Vector3.UP * 0.55, -r.fwd(), 14, Color("#ff8a24"))
+			if me:
+				hud.trick_text("COMBO ×%d — TURBO!" % int(v))
+				_sfx("sfx_parry", -7.0, 1.1)
+				_sfx("sfx_charge", -8.0, 1.25)
+		"air_reward":
+			if not authority and me:
+				r.boost_t = maxf(r.boost_t, clampf(float(v), 0.0, float(RaceData.AIR.boost_cap)))
+			fx.flash(p + Vector3.UP * 0.51, 0.9, Color("#ffe575"), "star_08", 0.19)
+			fx.streaks(p + Vector3.UP * 0.53, -r.fwd(), 10, Color("#ffb241"))
+			if me:
+				hud.show_air_bonus()
+				_sfx("sfx_parry", -10.0, 1.30)
 		"combo":
 			if me:
 				hud.combo(int(v))
@@ -978,6 +1089,7 @@ func _show_event(r: RaceRider, k: String, v) -> void:
 				_sfx("sfx_wave", -10.0, 1.7)
 		"finish":
 			fx.flash(p + Vector3(0, 1.2, 0), 2.0, Color(1, 1, 1), "star_08", 0.3)
+			r.style.reset()                          # конец гонки: стиль и бафы не переходят дальше
 			if me:
 				if crowd != null:
 					crowd.cheer_all()
@@ -997,6 +1109,57 @@ func _show_event(r: RaceRider, k: String, v) -> void:
 				_sfx("sfx_clang", -2.0, 0.7)
 				shake(0.5)
 			hud.feed("%s поцеловался с буханкой" % r.title, me)
+		"geyser":                                # струя прорванной трубы (race_event_pipe.gd)
+			fx.dust(p + Vector3(0, 0.3, 0), 14, Color(0.8, 0.92, 1.0, 0.85), 1.8, 0.1)
+			if me:
+				_sfx("sfx_boom", -9.0, 1.8)
+				shake(0.2)
+				hud.flash_text("ВОДОЙ ВВЕРХ!")
+		"hit_cyl":                               # удар о газовый баллон (race_event_cylinders.gd)
+			fx.sparks(p + Vector3(0, 0.6, 0), Vector3.UP, 10, Color(1.0, 0.8, 0.45), 0.8, 60.0)
+			if me:
+				_sfx("sfx_clang", -4.0, 0.9)
+				shake(0.35)
+			hud.feed("%s влетел в газовый баллон" % r.title, me)
+		"hit_bus":                               # удар о маршрутку (race_event_minibus.gd)
+			fx.sparks(p + Vector3(0, 0.8, 0), Vector3.UP, 14, Color(1.0, 0.8, 0.45), 1.0, 60.0)
+			if me:
+				_sfx("sfx_clang", -2.0, 0.6)
+				shake(0.5)
+			hud.feed("%s не пропустил маршрутку" % r.title, me)
+		"bus_clear":
+			if me:
+				hud.trick_text("НАД МАРШРУТКОЙ!")
+		"cyl_clear":
+			if me:
+				hud.trick_text("НАД БАЛЛОНОМ!")
+		"hit_trash":                             # мусор дворника (race_event_janitor.gd)
+			fx.dust(p + Vector3(0, 0.4, 0), 8, fx.DUST, 0.9)
+			if me:
+				_sfx("sfx_thud", -6.0, 1.2)
+				shake(0.2)
+			hud.feed("%s влетел в мусор дворника" % r.title, me)
+		"trash_clear":
+			if me:
+				hud.trick_text("НАД МУСОРОМ!")
+		"roof_on":                               # запрыгнул на крышу V-Class (race_event_vclass.gd); 1 — с импульсом
+			if int(v) == 1:
+				fx.flash(p + Vector3.UP * 0.5, 1.1, Color("#ffe575"), "star_08", 0.18)
+				fx.streaks(p + Vector3.UP * 0.5, -r.fwd(), 12, Color("#ffb241"))
+				r.land_kick = 0.8
+			if me:
+				_sfx("sfx_thud", -8.0, 0.8)
+				if int(v) == 1:
+					_sfx("sfx_swing_heavy", -6.0, 1.15)
+					shake(0.14)
+				hud.trick_text("ROOF BOOST!" if int(v) == 1 else "НА КРЫШЕ!")
+		"roof_leave":
+			if int(v) == 1:
+				fx.streaks(p + Vector3.UP * 0.4, -r.fwd(), 12, Color("#ffe575"))
+				fx.dust(p, 6, fx.DUST, 0.8)
+				if me:
+					_sfx("sfx_race_jump_lift", -7.0, 1.1)
+					hud.trick_text("ПРЫЖОК С КРЫШИ!")
 		"miss":
 			if me:
 				hud.feed("%s — мимо, впереди никого" % String(RaceData.ITEMS[String(v)]["name"]), true)
@@ -1093,6 +1256,10 @@ func _process(dt: float) -> void:
 
 # ---------------- пауза и выход ----------------
 func _input(e: InputEvent) -> void:
+	if e.is_action_pressed("race_trick") and go and not paused and not net_menu and state == "race":
+		if local != null and not local.finished and not local.is_on_floor():
+			trick_press = RaceInput.trick_direction()
+		get_viewport().set_input_as_handled()
 	if e.is_action_released("race_jump"):
 		jump_down = Input.is_action_pressed("race_jump")
 	elif e.is_action_pressed("race_jump") and not jump_down:
@@ -1104,6 +1271,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		jump_down = false
 		jump_presses = 0
+		trick_press = 0
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause") and state != "results" and not finale:
@@ -1112,6 +1280,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func set_paused(on: bool) -> void:
 	jump_presses = 0
+	trick_press = 0
 	if net != null:
 		net_menu = on                            # сетевая гонка не останавливается: только экран выхода
 		hud.show_pause(on)
@@ -1296,6 +1465,8 @@ func apply_snapshot(b: PackedByteArray) -> void:
 func _client_tick(dt: float) -> void:
 	if state in ["race", "done"]:
 		t += dt
+	if track_events != null:
+		track_events.tick(dt)                     # события трассы клиент строит по командам хоста; свой прыжок со струи — сразу
 	if state == "countdown":
 		var left := 3 - int(st)
 		if left != hud.count_shown and left >= 1:
@@ -1318,6 +1489,8 @@ func _client_tick(dt: float) -> void:
 	local.lat = float(local.proj["lat"])
 	local.half = float(local.proj["half"])
 	local.on_short = bool(local.proj["short"])
+	if track.id == "irkutsky_trakt":
+		_update_wrong_way(local,dt)
 
 ## где был свой гонщик, когда отправил ввод № sq (последний шаг с этим номером) — по истории
 func _hist_seq(sq: int) -> Array:
@@ -1363,16 +1536,34 @@ func remote_event(slot: int, k: String, v) -> void:
 		# событие трассы, а не гонщика: случайная ситуация — хост решил, где и какая; строим ту же
 		if k == "happening" and weather != null and typeof(v) == TYPE_ARRAY and (v as Array).size() == 2 and typeof(v[0]) == TYPE_STRING and typeof(v[1]) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(v[1])):
 			weather.start(String(v[0]), float(v[1]), true)
+		elif k == "track_event" and track_events != null and typeof(v) == TYPE_ARRAY and (v as Array).size() == 5 and typeof(v[0]) == TYPE_STRING and typeof(v[1]) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(v[1])) and typeof(v[2]) == TYPE_INT and typeof(v[3]) == TYPE_DICTIONARY and typeof(v[4]) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(v[4])):
+			track_events.remote(v)
+		elif k == "track_phase" and track_events != null and typeof(v) == TYPE_ARRAY and (v as Array).size() == 2 and typeof(v[0]) == TYPE_INT and typeof(v[1]) == TYPE_STRING and String(v[1]) in ["open", "warn", "closing", "closed", "opening", "crack", "down", "restore", "gone"]:
+			track_events.remote_phase(v)
 		return
 	if slot < 0 or slot >= riders.size():
 		return
 	var r: RaceRider = riders[slot]
+	if k == "style":
+		if typeof(v) == TYPE_ARRAY and (v as Array).size() == 4 \
+				and typeof(v[0]) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(v[0])) \
+				and typeof(v[1]) == TYPE_STRING and typeof(v[2]) == TYPE_STRING \
+				and typeof(v[3]) == TYPE_INT and v[3] >= 1 and v[3] <= RaceStyleData.CHANCES:
+			r.style.apply_confirmed(float(v[0]), String(v[1]), String(v[2]), int(v[3]))
+		return
+	if k == "combo" and r == local:
+		r.combo = clampi(int(v), 0, int(RaceData.AIR.combo_limit))
+		r.combo_t = float(RaceData.AIR.combo_window) if r.combo > 0 else 0.0
 	if r == local and k in PHYSICAL:
 		return                                   # свои занос, прыжок и стены клиент уже показал сам
 	r.events.append([k, v])
 	if k == "item_get" and typeof(v) == TYPE_STRING and RaceData.ITEMS.has(String(v)):
 		r.item = String(v)
 	if k == "respawn" and r == local:
+		r.clear_combo(false)
+		r.trick_visual_t = 0.0
+		r.trick_settle_t = -1.0
+		r.trick_snap_t = -1.0
 		cam_snap = true
 	if k == "disconnect":
 		r.disconnected = true

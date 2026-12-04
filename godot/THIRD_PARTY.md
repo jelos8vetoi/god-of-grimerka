@@ -7,6 +7,8 @@
 | Движок Godot 4.7.2 | вся сборка | MIT, © Juan Linietsky, Ariel Manzur и участники Godot Engine |
 | Kenney Particle Pack | `godot/assets/fx` | CC0 (общественное достояние) |
 | Шрифт Russo One | `godot/assets/fonts/RussoOne-Regular.ttf` | SIL Open Font License 1.1 |
+| Шрифт Grenze Gotisch (Omnibus-Type, буквы ранга стиля в гонках) | `godot/assets/fonts/GrenzeGotisch-VF.ttf`, лицензия — `GrenzeGotisch-OFL.txt`; источник — [google/fonts/ofl/grenzegotisch](https://github.com/google/fonts/tree/main/ofl/grenzegotisch), [Omnibus-Type/Grenze-Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch) | SIL Open Font License 1.1 |
+| Геометрия трассы «ИРКУТСКИЙ ТРАКТ» (гонки) — © участники OpenStreetMap | `godot/scripts/race_irkutsky_route.gd` (собирает `tools/racing-irkutsky/derive-route.cjs`), исходные выгрузки — `docs/vacuum_racing/irkutsky_trakt/data/`; подпись в игре — меню гонок; [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) | Open Database License 1.0 |
 | Модели персонажей и оружия | `godot/assets/models` | сгенерированы в Tripo AI владельцем проекта |
 | Модели окружения гонок | `godot/assets/racing` | сгенерированы в Tripo AI по аккаунту владельца проекта (`tools/tripo-gen.cjs`) |
 | Голоса | `godot/assets/voice` | Fish Audio, по ключу владельца проекта |

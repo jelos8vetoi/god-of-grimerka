@@ -24,6 +24,13 @@ var rock: Node3D              # корпус: дрожь мотора и пок�
 var rock_t := 0.0
 var power := 0.4              # 0..1: насколько сильно трясёт мотор
 var squash := 0.0             # >0 — присел (приземление), <0 — вытянулся (прыжок)
+## Инерция гонщика относительно пылесоса (только вид): поворот тела вокруг таза (рад, оси пылесоса) — в раскрутке
+## трюка тело отстаёт, в торможении вращения уходит дальше; tuck — группировка в сальто (0..1), recoil — отдача
+## посадки (вниз и вперёд). Задаёт race_rider._process, здесь только плавно применяется.
+var lag := Vector3.ZERO
+var tuck := 0.0
+var recoil := 0.0
+const LAG_HIP := Vector3(0.0, 0.78, -0.05)
 
 ## Клипы езды для любого скелета Mixamo: базовые позы Пахана + все клипы ТЯГИ-812
 static func clips() -> Dictionary:
@@ -68,6 +75,14 @@ func setup(rider: String, shadows := true) -> void:
 					g.set_surface_override_material(si, mat)
 	rig.play("RideSit", 0.0)
 
+## Vehicle rigs can supply a centre for the full-body rotation and use a
+## distinct rider clip for any air-trick mode. The shared pose is the fallback.
+func trick_center() -> Vector3:
+	return RIDERS[id].get("trick_center", Vector3.UP * 0.8)
+
+func trick_clip(mode: int) -> String:
+	return String(RIDERS[id].get("trick_clips", {}).get(mode, "RideJump"))
+
 static func rider_name(rider: String) -> String:
 	return String((RIDERS.get(rider, RIDERS["pahan"]) as Dictionary)["name"])
 
@@ -83,3 +98,6 @@ func _process(dt: float) -> void:
 	rock.position = Vector3(jx, jy, 0.0)
 	rock.rotation = Vector3(sin(rock_t * 9.0) * 0.012 * power, 0.0, roll)
 	rock.scale = Vector3(1.0 + 0.1 * squash, 1.0 - 0.16 * squash, 1.0 + 0.1 * squash)
+	if rig != null:
+		var b := Basis.from_euler(lag + Vector3(0.22 * tuck + 0.16 * recoil, 0.0, 0.0))
+		rig.transform = Transform3D(b, LAG_HIP - b * LAG_HIP + Vector3(0.0, -0.09 * tuck - 0.11 * recoil, 0.04 * tuck))

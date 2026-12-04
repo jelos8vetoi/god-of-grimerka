@@ -6,6 +6,7 @@
 class_name RaceTrack
 extends Node3D
 
+const Irkutsky := preload("res://scripts/race_irkutsky.gd")
 const Depot := preload("res://scripts/race_depot.gd")
 const SurfaceStyle := preload("res://scripts/race_surface_style.gd")
 
@@ -90,6 +91,12 @@ func build(track_id: String) -> void:
 	_obstacles()
 	_gates()
 	_boxes()
+	if id == "irkutsky_trakt":
+		if DisplayServer.get_name() != "headless":
+			var district := Irkutsky.new()
+			add_child(district)
+			district.build(self)
+		return
 	if DisplayServer.get_name() != "headless":        # без экрана (сервер, проверки) оформление не нужно: физики в нём нет
 		var decoration_start := get_child_count()
 		_decor()
@@ -246,7 +253,9 @@ static func _local(pts: PackedVector3Array, p: Vector3, hint: int, win: int, clo
 ## Где гонщик: h — его память о прошлом месте {i, si, short}. Возвращает путь s по главной дороге (на срезке —
 ## пересчитанный), смещение lat (+ вправо), половину ширины half, касательную tan, на срезке ли short.
 func project(p: Vector3, h: Dictionary) -> Dictionary:
-	var i := _local(P, p, int(h.get("i", nearest_main(p))), 18, true)
+	if id == "irkutsky_trakt":
+		return _irkutsky_project(p,h)
+	var i := _local(P,p,int(h.get("i",nearest_main(p))),18,true)
 	var right_m: Vector3 = T[i].cross(Vector3.UP)
 	var lat_m := (p - P[i]).dot(right_m)
 	var half_m: float = W[i] * 0.5
@@ -254,7 +263,7 @@ func project(p: Vector3, h: Dictionary) -> Dictionary:
 	if SP.size() > 1:
 		var near_short: bool = bool(h.get("short", false)) or Vector2(p.x - SP[0].x, p.z - SP[0].z).length() < 25.0 or Vector2(p.x - SP[SP.size() - 1].x, p.z - SP[SP.size() - 1].z).length() < 25.0 or abs(lat_m) > half_m + SHOULDER + 1.0
 		if near_short:
-			var si := _local(SP, p, int(h.get("si", nearest_short(p))), 18, false)
+			var si := _local(SP,p,int(h.get("si",nearest_short(p))),18,false)
 			if not bool(h.get("short", false)) and abs(lat_m) > half_m + SHOULDER + 1.0:
 				si = nearest_short(p)
 			var right_s: Vector3 = ST[si].cross(Vector3.UP)
@@ -266,6 +275,65 @@ func project(p: Vector3, h: Dictionary) -> Dictionary:
 				r = {"i": i, "s": fposmod(short_from + SS[si] / max(SL, 1.0) * span, L), "lat": lat_s, "half": short_w * 0.5, "tan": ST[si], "short": true, "si": si, "w": short_w, "ss": SS[si]}
 			r["si"] = si
 	return r
+
+# Project onto the two neighbouring segments, so a change of sample never
+# reverses the tangent or jumps the measured distance along the racing line.
+func _route_segment(p: Vector3, points: PackedVector3Array, lengths: PackedFloat32Array,
+		index: int, length_m: float, loop: bool) -> Dictionary:
+	var choice := {}
+	var best := INF
+	var count := points.size()
+	for offset in [-1,0]:
+		var a := posmod(index+int(offset),count) if loop else clampi(index+int(offset),0,count-2)
+		var b := (a+1)%count
+		var edge := points[b]-points[a]
+		var axis := Vector2(edge.x,edge.z)
+		var delta := Vector2(p.x-points[a].x,p.z-points[a].z)
+		var weight := clampf(delta.dot(axis)/maxf(axis.length_squared(),0.00001),0.0,1.0)
+		var center := points[a]+edge*weight
+		var tangent := edge.normalized()
+		var lateral := Vector2(p.x-center.x,p.z-center.z)
+		var d := lateral.length_squared()
+		if d < best:
+			best = d
+			var path := lengths[a]+((lengths[b] if b!=0 else length_m)-lengths[a])*weight
+			var width_m := lerpf(W[a],W[b],weight) if loop else short_w
+			choice = {"index":a,"s":path,"center":center,"tan":tangent,"dist":sqrt(d),
+				"lat":(p-center).dot(tangent.cross(Vector3.UP).normalized()),"half":width_m*0.5}
+	return choice
+
+func _irkutsky_project(p: Vector3, h: Dictionary) -> Dictionary:
+	var near := int(h["main_i"]) if h.has("main_i") else nearest_main(p)
+	var closest := _local(P,p,near,24,true)
+	var main := _route_segment(p,P,S,closest,L,true)
+	if float(main["dist"]) > 24.0:
+		closest = nearest_main(p)
+		main = _route_segment(p,P,S,closest,L,true)
+	var result := _irkutsky_projection(main,closest,0,false)
+	if SP.size()<2:
+		return result
+	var rel := fposmod(float(main["s"])-short_from,L)
+	var span := fposmod(short_to-short_from,L)
+	if not h.get("short",false) and rel>span+28.0 and rel<L-28.0 and float(main["dist"])<20.0:
+		return result
+	# A fresh branch lookup is inexpensive and avoids carrying the entry's
+	# short index into the merge. Hold a chosen branch through its overlap.
+	var short_index := nearest_short(p)
+	var branch := _route_segment(p,SP,SS,short_index,SL,false)
+	var u := float(branch["s"])
+	var inside := float(branch["dist"]) < short_w*0.5+SHOULDER+0.65
+	var hold := 1.05 if h.get("short",false) and u>1.0 and u<SL-1.0 else -0.22
+	if inside and u>0.1 and u<SL-0.1 and float(branch["dist"]) < float(main["dist"])+hold:
+		result = _irkutsky_projection(branch,closest,short_index,true)
+		result["s"] = fposmod(short_from+u/SL*span,L)
+		result["i"] = at_s(result["s"])
+		result["ss"] = u
+	return result
+
+func _irkutsky_projection(sample: Dictionary, near: int, short_index: int, branch: bool) -> Dictionary:
+	return {"i":sample["index"],"main_i":near,"si":short_index,"s":fposmod(sample["s"],L),
+		"tan":sample["tan"],"lat":sample["lat"],"half":sample["half"],"w":float(sample["half"])*2.0,
+		"center":sample["center"],"distance":sample["dist"],"short":branch}
 
 ## точка, касательная и ширина главной дороги на пути s
 func at_s(s: float) -> int:
@@ -344,6 +412,10 @@ func _mats() -> void:
 	mats["shoulder"] = _mat(Color(0.32, 0.27, 0.2), 1.0)
 	mats["ground"] = _mat(Color(0.2, 0.23, 0.17), 1.0)
 	mats["line"] = _mat(Color(0.92, 0.92, 0.88), 0.6)
+	if id == "irkutsky_trakt":
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://assets/racing/surfaces/collapse_paint.gdshader")
+		mats["line"] = paint
 	mats["curb_r"] = _mat(Color(0.78, 0.12, 0.12), 0.7)
 	mats["curb_w"] = _mat(Color(0.92, 0.92, 0.9), 0.7)
 	mats["barrier"] = _mat(Color(0.62, 0.62, 0.6), 0.9)
@@ -384,7 +456,7 @@ func _mats() -> void:
 		SurfaceStyle.make_materials(mats)
 
 func uses_pbr_surfaces() -> bool:
-	return id == "tomsk_dust"
+	return id in ["tomsk_dust", "irkutsky_trakt"]
 
 ## зимний облик трассы (data["look"]["winter"]): снег, синий вечер, голые деревья, сугробы, снегопад
 func winter() -> bool:
@@ -504,11 +576,29 @@ func _env() -> void:
 	# земля вокруг (только вид: ездить по ней нельзя — стены)
 	var g := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(700, 700)
+	pm.size = Vector2(2450, 1640) if id == "irkutsky_trakt" else Vector2(700, 700)
 	g.mesh = pm
-	g.position = Vector3(40, -0.06, 60)
+	g.position = Vector3(585, -0.06, -300) if id == "irkutsky_trakt" else Vector3(40, -0.06, 60)
 	g.material_override = mats["ground"]
+	if id == "irkutsky_trakt":
+		(g.material_override as ShaderMaterial).set_shader_parameter("tint",Color("#929b74"))
+		var ground := g.material_override as ShaderMaterial
+		var folder := "res://assets/racing/irkutsky/forest_ground_04_"
+		ground.set_shader_parameter("forest_mix",true)
+		ground.set_shader_parameter("forest_color",load(folder+"diff_1k.jpg"))
+		ground.set_shader_parameter("forest_normal",load(folder+"nor_gl_1k.jpg"))
+		ground.set_shader_parameter("forest_rough",load(folder+"rough_1k.jpg"))
 	add_child(g)
+
+func collapse_opening(at: Vector3, tangent: Vector3, size: Vector2) -> void:
+	if id != "irkutsky_trakt":
+		return
+	var forward := Vector2(tangent.x, tangent.z).normalized()
+	for key in ["road", "ground", "line"]:
+		var mat := mats.get(key) as ShaderMaterial
+		if mat != null:
+			mat.set_shader_parameter("collapse_cut", Vector4(at.x, at.z, size.x, size.y))
+			mat.set_shader_parameter("collapse_forward", forward)
 
 # ---------------- дорога ----------------
 ## лента вдоль кривой: от lat_a до lat_b (смещение поперёк), skip — какие участки не строить
@@ -523,7 +613,7 @@ func _ribbon(pts: PackedVector3Array, tans: PackedVector3Array, widths, closed: 
 	var curb: bool = pbr and (mat == mats["curb_r"] or mat == mats["curb_w"])
 	# Quantize the length of the asphalt loop to whole repeats at the closure.
 	var v_scale := 1.0
-	if mat is ShaderMaterial and closed:
+	if mat is ShaderMaterial and closed and mat == mats["road"]:
 		var loop_m := 0.0
 		for i in segs:
 			loop_m += pts[i].distance_to(pts[(i + 1) % n])
@@ -546,8 +636,13 @@ func _ribbon(pts: PackedVector3Array, tans: PackedVector3Array, widths, closed: 
 		if curb:
 			_curb_strip(st, a0, b0, a1, b1, dist, d1)
 		elif pbr:
-			var n0 := ri.cross(tans[i]).normalized()
-			var n1 := rj.cross(tans[j]).normalized()
+			var f0 := tans[i]
+			var f1 := tans[j]
+			if id == "irkutsky_trakt" and closed:
+				f0 = (pts[j] - pts[posmod(i - 1,n)]).normalized()
+				f1 = (pts[(j + 1) % n] - pts[i]).normalized()
+			var n0 := ri.cross(f0).normalized()
+			var n1 := rj.cross(f1).normalized()
 			var u0 := wi * 0.5 * a_k + a_add
 			var u1 := wi * 0.5 * b_k + b_add
 			var u2 := wj * 0.5 * a_k + a_add
@@ -589,6 +684,8 @@ func _ribbon(pts: PackedVector3Array, tans: PackedVector3Array, widths, closed: 
 
 ## Порядок вершин совпадает с исходным полотном. Коллизии строятся отдельно.
 func _depot_wear(s: float) -> float:
+	if id == "irkutsky_trakt":
+		return 0.0
 	var d := from_start(s)
 	if d > L*0.5:
 		d -= L
@@ -623,10 +720,29 @@ func _road() -> void:
 	_ribbon(P, T, W, true, -1.0, 0.0, 1.0, 0.0, 0.0, mats["road"], true, gap_skip)
 	_ribbon(P, T, W, true, -1.0, -SHOULDER, -1.0, 0.0, -0.01, mats["shoulder"], true, gap_skip)
 	_ribbon(P, T, W, true, 1.0, 0.0, 1.0, SHOULDER, -0.01, mats["shoulder"], true, gap_skip)
+	if id == "irkutsky_trakt":
+		_irkutsky_lines()
+	else:
+		_legacy_road_lines()
+	_finish_and_shortcut()
+
+func _irkutsky_lines() -> void:
+	for offset in [-1.0,-0.665,-0.333,0.333,0.665,1.0]:
+		var edge: bool = absf(offset) == 1.0
+		_ribbon(P,T,W,true,offset,-0.055,offset,0.055,0.018,mats["line"],false,
+			func(i): return not edge and (W[i]<19.0 or i%12>=4))
+	for offset in [-0.16,0.16]:
+		_ribbon(P,T,W,true,0.0,offset-0.034,0.0,offset+0.034,0.017,mats["line"],false,
+			func(i): return W[i]<17.0)
+	_ribbon(P,T,W,true,0.0,-0.08,0.0,0.08,0.016,mats["line"],false,
+		func(i): return W[i]>=17.0 or i%12>=4)
+
+func _legacy_road_lines() -> void:
 	for side in [-1.0, 1.0]:
 		_ribbon(P, T, W, true, side, -0.45 if side > 0 else 0.0, side, 0.0 if side > 0 else 0.45, 0.012, mats["curb_r"], false, func(i): return (i / 3) % 2 == 0 or in_gap(i))
 		_ribbon(P, T, W, true, side, -0.45 if side > 0 else 0.0, side, 0.0 if side > 0 else 0.45, 0.012, mats["curb_w"], false, func(i): return (i / 3) % 2 == 1 or in_gap(i))
 	_ribbon(P, T, W, true, 0.0, -0.12, 0.0, 0.12, 0.01, mats["line"], false, func(i): return (i / 3) % 2 == 0 or in_gap(i))
+func _finish_and_shortcut() -> void:
 	# финишная черта — шашки
 	var fi := at_s(start_s)
 	for k in 14:
@@ -647,6 +763,8 @@ func _road() -> void:
 		_ribbon(SP, ST, short_w, false, -1.0, 0.0, 1.0, 0.0, 0.015, short_surface, true, skip_ditch)
 		_ribbon(SP, ST, short_w, false, -1.0, -SHOULDER, -1.0, 0.0, 0.005, short_edge, true, skip_ditch)
 		_ribbon(SP, ST, short_w, false, 1.0, 0.0, 1.0, SHOULDER, 0.005, short_edge, true, skip_ditch)
+		if ditch.x < 0.0:
+			return
 		# канава: вода внизу, мостик поперёк
 		var i0 := short_point(ditch.x)
 		var i1 := short_point(ditch.y)
@@ -709,6 +827,9 @@ func _inside_other(p: Vector3, other_short: bool) -> bool:
 	return absf((p - P[i]).dot(T[i].cross(Vector3.UP))) < W[i] * 0.5 + SHOULDER + 0.8
 
 func _walls() -> void:
+	if id == "irkutsky_trakt":
+		_irkutsky_rails()
+		return
 	var mm_pts: Array = []             # [позиция, поворот] видимых бетонных блоков
 	_wall_line(P, T, W, true, false, mm_pts)
 	if SP.size() > 1:
@@ -727,6 +848,63 @@ func _walls() -> void:
 	mmi.multimesh = mm
 	mmi.material_override = mats["barrier"]
 	add_child(mmi)
+
+# A single bank of transforms drives both the visible rail and its short collision box.
+func _irkutsky_rails() -> void:
+	var spans: Array[Transform3D] = []
+	for branch in [false,true]:
+		var points := SP if branch else P
+		var tangents := ST if branch else T
+		if points.size() < 2:
+			continue
+		var count := points.size()
+		for i in range(0,count - (1 if branch else 0),2):
+			var j := mini(i+2,count-1) if branch else (i+2)%count
+			var h0 := (short_w if branch else W[i])*0.5 + SHOULDER + 0.26
+			var h1 := (short_w if branch else W[j])*0.5 + SHOULDER + 0.26
+			for side: float in [-1.0,1.0]:
+				var a := points[i]+tangents[i].cross(Vector3.UP).normalized()*h0*side
+				var b := points[j]+tangents[j].cross(Vector3.UP).normalized()*h1*side
+				var mid := (a+b)*0.5
+				if _irkutsky_join(a,branch) or _irkutsky_join(b,branch) or _irkutsky_join(mid,branch):
+					continue
+				var forward := (b-a).normalized()
+				if forward.is_zero_approx():
+					continue
+				var right := Vector3.UP.cross(forward).normalized()
+				var axis := Basis(right,forward.cross(right),forward)
+				var size := Vector3(0.50,0.82,a.distance_to(b)+0.12)
+				var origin := mid + Vector3.UP * 0.40
+				spans.append(Transform3D(axis.scaled_local(size),origin))
+				var collision := CollisionShape3D.new()
+				var box := BoxShape3D.new()
+				box.size = size
+				collision.shape = box
+				collision.transform = Transform3D(axis,origin)
+				body.add_child(collision)
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	var rail := BoxMesh.new()
+	rail.size = Vector3.ONE
+	batch.mesh = rail
+	batch.instance_count = spans.size()
+	for i in spans.size():
+		batch.set_instance_transform(i,spans[i])
+	var rails := MultiMeshInstance3D.new()
+	rails.name = "IrkutskyRails"
+	rails.multimesh = batch
+	rails.material_override = mats["barrier"]
+	add_child(rails)
+
+func _irkutsky_join(p: Vector3, branch: bool) -> bool:
+	if not branch and SP.size() < 2:
+		return false
+	var index := nearest_main(p) if branch else nearest_short(p)
+	var center := P[index] if branch else SP[index]
+	var diff := p - center
+	diff.y = 0.0
+	var half := W[index]*0.5 if branch else short_w*0.5
+	return diff.length() < half + SHOULDER + 1.25
 
 func _wall_line(pts: PackedVector3Array, tans: PackedVector3Array, widths: PackedFloat32Array, closed: bool, is_short: bool, mm_pts: Array) -> void:
 	var n := pts.size()
@@ -751,7 +929,7 @@ func _wall_line(pts: PackedVector3Array, tans: PackedVector3Array, widths: Packe
 			var ln := a.distance_to(b) + 0.15
 			var yaw := atan2(b.x - a.x, b.z - a.z)
 			_box(mid + Vector3(0, WALL_H * 0.5, 0), Vector3(0.6, WALL_H, ln), yaw, null, true, false)
-			if uses_pbr_surfaces() and DisplayServer.get_name() != "headless" and Depot.covers_point(self, mid):
+			if id == "tomsk_dust" and DisplayServer.get_name() != "headless" and Depot.covers_point(self, mid):
 				depot_blocks.append([mid, yaw, a.distance_to(b), i])
 			else:
 				mm_pts.append([mid, yaw])
@@ -766,11 +944,12 @@ func _ramps() -> void:
 		var h: float = float(r["h"])
 		var i0 := at_s(s0)
 		var i1 := at_s(s1)
-		var w: float = W[c] + SHOULDER * 2.0
+		var w := float(r.get("width",W[c]+SHOULDER*2.0))
 		var t0: Vector3 = T[i0]
 		var right: Vector3 = T[c].cross(Vector3.UP)
-		var p0: Vector3 = P[i0]
-		var p1: Vector3 = P[i1]
+		var offset := right * float(r.get("lat",0.0))
+		var p0: Vector3 = P[i0] + offset
+		var p1: Vector3 = P[i1] + offset
 		var pts := PackedVector3Array([
 			p0 - right * w * 0.5, p0 + right * w * 0.5,
 			p1 - right * w * 0.5, p1 + right * w * 0.5,
@@ -833,7 +1012,7 @@ func _rings() -> void:
 		n.rotation.y = atan2(T[i].x, T[i].z)
 		add_child(n)
 		var file := "res://assets/racing/race_trick_ring.glb"
-		if ResourceLoader.exists(file):
+		if id != "irkutsky_trakt" and ResourceLoader.exists(file):
 			# модель владельца: отверстие у неё смотрит вдоль X — разворот на четверть; обод вписан так, чтобы
 			# дыра была радиусом R (как у кольца из деталей), центр дыры — в точке кольца; стойки до земли — свои
 			var g: Node3D = (load(file) as PackedScene).instantiate()
@@ -889,8 +1068,11 @@ func _obstacles() -> void:
 		var i := nearest_main(_v(o[0]))
 		var right: Vector3 = T[i].cross(Vector3.UP)
 		var c: Vector3 = P[i] + right * float(o[1]) * W[i] * 0.5
-		if String(o[2]) != "cones":
+		if String(o[2]) not in ["cones","hose"]:
 			obstacle_pts.append([c, 1.9])
+		if id == "irkutsky_trakt":
+			_irkutsky_repair_prop(c,right,T[i],String(o[2]))
+			continue
 		match String(o[2]):
 			"barrels":
 				for k in 3:
@@ -930,6 +1112,32 @@ func _obstacles() -> void:
 					cm.material_override = mats["cone"]
 					cm.position = c + right * (k - 1.5) * 1.6 + Vector3(0, 0.3, 0)
 					add_child(cm)
+
+	for car in data.get("parking",[]):
+		var loc := Vector3(float(car[0]),0.70,float(car[1]))
+		# The Blender model uses local X for length, Z for width.
+		_box(loc,Vector3(4.41,1.40,1.84),deg_to_rad(float(car[2])),null,true,false)
+
+func _irkutsky_repair_prop(c: Vector3, right: Vector3, tangent: Vector3, kind: String) -> void:
+	var yaw := atan2(tangent.x,tangent.z)
+	if kind == "hose":
+		_box(c+Vector3.UP*0.115,Vector3(2.40,0.23,0.40),yaw,mats["black"],true)
+		for j in range(-2,3):
+			_box(c+right*(j*0.43)+Vector3.UP*0.238,Vector3(0.26,0.028,0.402),yaw,mats["cone"],false)
+	elif kind == "cones":
+		for k in range(-1,2):
+			var p := c + right*float(k)*0.84 + tangent*absf(float(k))*0.4
+			_box(p+Vector3.UP*0.045,Vector3(0.48,0.09,0.48),yaw,mats["black"],false)
+			for band in 3:
+				var upper := 0.20 - float(band)*0.054
+				RaceItems.cyl(self,upper-0.054,upper,0.20,
+					mats["white"] if band==1 else mats["cone"],p+Vector3.UP*(0.14+0.20*band))
+	else:
+		_box(c+Vector3.UP*0.40,Vector3(2.42,0.80,0.86),yaw,mats["barrier"],true)
+		for k: float in [-0.8,0.0,0.8]:
+			var p := c + right*k
+			_box(p+Vector3.UP*0.62-tangent*0.437,Vector3(0.55,0.19,0.026),yaw,mats["cone"],false)
+			_box(p+Vector3.UP*0.85,Vector3(0.12,0.11,0.12),yaw,mats["pad"],false)
 
 func _cyl(p: Vector3, r: float, h: float, mat: Material, collide: bool, vis := true) -> void:
 	if vis:
@@ -993,7 +1201,7 @@ func _gates() -> void:
 	for sd in [-1.0, 1.0]:
 		_box(g0["pos"] + right * sd * (float(g0["w"]) * 0.5 + SHOULDER + 0.6) + Vector3(0, 3.0, 0), Vector3(0.5, 6.0, 0.5), yaw, mats["metal"], true, not uses_pbr_surfaces())
 	if uses_pbr_surfaces():
-		return                         # finish structure and signs are part of the depot
+		return                         # both locations have their own visual language
 	_box(g0["pos"] + Vector3(0, 6.0, 0), Vector3(float(g0["w"]) + SHOULDER * 2.0 + 1.8, 1.3, 0.4), yaw, mats["red"], false)
 	var ban := Label3D.new()
 	ban.text = String(data["name"])

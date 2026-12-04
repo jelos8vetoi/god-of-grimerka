@@ -168,11 +168,14 @@ func _run() -> void:
 			for b in range(a + 60, tr0.P.size(), 6):
 				if tr0.P.size() - b + a > 60:
 					cross = minf(cross, tr0.P[a].distance_to(tr0.P[b]) - (tr0.W[a] + tr0.W[b]) * 0.5)
-		if gap0 < RaceTrack.GATE_GAP or tr0.L < 500.0 or tr0.L > 1200.0 or tr0.boxes.size() < 6 or tr0.rings.size() < 2 or tr0.ramps.is_empty() or cross < 2.0 or int(D["laps"]) != 3:
+		var long_course: bool = tid == "irkutsky_trakt"
+		var layout_ok := (tr0.L >= 1400.0 and tr0.L <= 1800.0 and int(D["laps"]) == 2 and tr0.ramps.size() == 4 and tr0.rings.size() == 4 and tr0.SL > 0.0) if long_course else (
+			tr0.L >= 500.0 and tr0.L <= 1200.0 and tr0.rings.size() >= 2 and not tr0.ramps.is_empty() and int(D["laps"]) == 3)
+		if gap0 < RaceTrack.GATE_GAP or not layout_ok or tr0.boxes.size() < 6 or cross < 2.0:
 			track_ok = false
 		track_txt.append("«%s» — круг %.0f м, точек %d, трамплинов %d, колец %d, коробок %d" % [D["name"], tr0.L, tr0.gates.size(), tr0.ramps.size(), tr0.rings.size(), tr0.boxes.size()])
 		tr0.free()
-	ok(String(names[0]).contains("ТОМСК: ПЫЛЬНЫЙ ЗАЕЗД") and RaceData.TRACK_ORDER.size() >= 2 and track_ok, "трасс %d, у каждой три круга, свои трамплины, кольца и коробки, дорога себя не пересекает: %s" % [RaceData.TRACK_ORDER.size(), "; ".join(track_txt)])
+	ok(String(names[0]).contains("ТОМСК: ПЫЛЬНЫЙ ЗАЕЗД") and RaceData.TRACK_ORDER.size() >= 2 and track_ok, "трасс %d, длина и число кругов по формату, коробки и проезжаемый маршрут: %s" % [RaceData.TRACK_ORDER.size(), "; ".join(track_txt)])
 	await shot("m01_race_menu")
 	RaceSave.persist = false                          # проверка не пишет настройки и рекорды игрока
 	RaceSave.v("weather")
@@ -556,7 +559,7 @@ func _run() -> void:
 	ok(L.draft > 0.5 and had(L, "draft", e0), "воздушный мешок: за соперником тянет (%.2f)" % L.draft)
 	B.set_meta("auto", RaceInput.new())
 	put(B, race.track.start_s - 40.0, 0.0, 0.0, 0.0)
-	# трюк с трамплина: пробел в воздухе, докрутил — ускорение, заряд и комбо
+	# Трюк с трамплина на отдельном действии: полная анимация и чистая посадка.
 	var rmp: Dictionary = race.track.ramps[0]
 	put(L, float(rmp["s0"]) - 26.0, 0.0, 0.0, 21.0)
 	L.turbo = 10.0
@@ -567,15 +570,15 @@ func _run() -> void:
 	while tr_t < 4.0 and not had(L, "land", e0):
 		var a2 := inp(1.0, 0.0, follow(L))
 		if not pressed and L.ramp_air and L.air_t > 0.1:
-			a2.jump = true
+			a2.trick = 1
 			pressed = true
 		L.set_meta("auto", a2)
 		await get_tree().physics_frame
 		tr_t += DT
-	ok(had(L, "trick", e0) and had(L, "trick_land", e0) and L.boost_t > 0.2 and L.turbo > 20.0 and L.combo >= 1, "трюк с трамплина: докрутил — ускорение %.2f с, заряд %.0f, комбо ×%d" % [L.boost_t, L.turbo, L.combo])
+	ok(had(L, "trick", e0) and had(L, "trick_land", e0) and had(L, "air_reward", e0) and L.boost_t > 0.2 and L.combo >= 1, "трюк с трамплина: докрутил — ускорение %.2f с, заряд %.0f, комбо ×%d" % [L.boost_t, L.turbo, L.combo])
 	ok(race.track.rings.size() >= 2 and had(L, "ring", e0), "кольцо над трамплином: пролетел сквозь — засчитано (колец на трассе %d)" % race.track.rings.size())
 	ok(race.crowd != null and race.crowd.people.size() >= 6, "зрители у трассы: %d (у старта и трамплинов)" % (race.crowd.people.size() if race.crowd != null else 0))
-	# трюк слишком поздно: не докрутил — шлёпнулся, скорость упала
+	# Поздний трюк сбрасывает цепочку. Посадка сохраняет обычную физику.
 	put(L, float(rmp["s0"]) - 26.0, 0.0, 0.0, 21.0)
 	e0 = L.events.size()
 	tr_t = 0.0
@@ -584,7 +587,7 @@ func _run() -> void:
 	while tr_t < 4.0 and not had(L, "land", e0):
 		var a3 := inp(1.0, 0.0, follow(L))
 		if not pressed and L.ramp_air and L.velocity.y < -5.0:
-			a3.jump = true
+			a3.trick = 4
 			pressed = true
 			v_air = L.speed
 		L.set_meta("auto", a3)
@@ -600,7 +603,7 @@ func _run() -> void:
 	await phys(6)
 	await once(L, inp(1.0, 0.0, 0.0, false, false, true), inp(1.0))
 	await wait(0.6)
-	ok(not had(L, "trick", e0), "на ровном второй пробел в прыжке трюк не запускает (только с трамплина)")
+	ok(not had(L, "trick", e0), "повторный пробел запускает двойной прыжок без трюка")
 	# ЖЕЛЕЗЯКА: летит по трассе, разворачивает соперника впереди; фильтр её съедает
 	put(B, race.track.start_s + 95.0, 1.5, 0.0, 0.0)
 	put(L, race.track.start_s + 68.0, -1.0, 0.0, 0.0)

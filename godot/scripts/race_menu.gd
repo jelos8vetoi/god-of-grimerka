@@ -9,11 +9,15 @@ static func open(menu, start := 2) -> void:
 	var tid := String(RaceSave.v("track"))
 	var T := RaceData.track(tid)
 	var lines: Array = [String(T["desc"])]
+	if tid == "irkutsky_trakt":
+		lines.append(preload("res://scripts/race_irkutsky_route.gd").ATTRIBUTION)
 	var rec := _records_line(tid)
 	if rec != "":
 		lines.append(rec)
 	menu._open("VACUUM RACING", lines, [
-		[func(): return "ТРАССА: " + String(RaceData.track(String(RaceSave.v("track")))["name"]), null, func(d: int): _track_step(d)],
+		[func(): return "ТРАССА: " + String(RaceData.track(String(RaceSave.v("track")))["name"]), null, func(d: int):
+			_track_step(d)
+			open(menu, 0)],
 		[func(): return "СОПЕРНИКИ: " + String(RaceData.BOTS[String(RaceSave.v("level"))]["name"]), null, func(d: int): _level_step(d)],
 		[func(): return "ПОГОДА: " + _weather_name(String(RaceSave.v("weather"))), null, func(d: int): _weather_step(d)],
 		[func(): return "СЛУЧАЙНЫЕ СИТУАЦИИ: " + ("ВКЛ" if bool(RaceSave.v("happen")) else "ВЫКЛ"), null, func(_d: int): RaceSave.put("happen", not bool(RaceSave.v("happen")))],
@@ -102,7 +106,7 @@ static func controls(menu, start := 0) -> void:
 		RaceSave.reset_binds()
 		controls(menu, RaceData.ACTIONS.size() + 1)])
 	acts.append(["НАЗАД", func(): open(menu, 6)])
-	menu._open("УПРАВЛЕНИЕ", ["Гоночные клавиши — свои, управление кампании не меняется. Геймпад: левый стик — руль, RT — газ, LT — тормоз, A — газ, B — тормоз, RB — занос, LB — прыжок, Y — турбо, X — предмет."], acts, start)
+	menu._open("УПРАВЛЕНИЕ", ["Гоночные клавиши — свои, управление кампании не меняется. Геймпад: левый стик — руль, RT — газ, LT — тормоз, A — газ, B — тормоз, RB — занос, LB — прыжок, нажатие левого стика — воздушный трюк, Y — турбо, X — предмет."], acts, start)
 	menu.panel_back = func(): open(menu, 6)
 
 static func _capture(menu, action: String, title: String) -> void:

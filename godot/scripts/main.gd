@@ -29,6 +29,7 @@ var modecheck := ""         # --modecheck=<папка>: главное меню 
 var racecheck := ""         # --racecheck=<папка>: гонки на пылесосах из меню (scripts/racecheck.gd)
 var racenet := ""           # --race-netcheck=<папка> (хост) / --race-netclient=<папка> (клиент): сетевая гонка (scripts/racenetcheck.gd)
 var weathercheck := ""      # --weathercheck=<папка>: погода и случайные ситуации гонок (scripts/weathercheck.gd)
+var raceeventcheck := ""    # --raceeventcheck=<папка>: динамические события трассы гонок (scripts/race_eventcheck.gd)
 var race: Node              # идущая гонка (race.gd) или null
 var minigame: Node          # мини-игра со своей сценой (ПАХАН НАБРАЛ МИКРОЗАЙМОВ, 5 НОЧЕЙ С ПАХАНОМ) или null
 var microloanscheck := ""   # --microloanscheck=<папка>: мини-игра «микрозаймы» (scripts/microloans/microloanscheck.gd)
@@ -228,6 +229,8 @@ func _ready() -> void:
 			racenet = arg.substr(16)
 		elif arg.begins_with("--race-netclient="):
 			racenet = arg.substr(17)
+		elif arg.begins_with("--raceeventcheck="):
+			raceeventcheck = arg.substr(17)
 		elif arg.begins_with("--weathercheck="):
 			weathercheck = arg.substr(15)
 		elif arg == "--onechapter":
@@ -376,6 +379,11 @@ func _ready() -> void:
 			rnc.main = self
 			rnc.out = racenet
 			add_child(rnc)
+		if raceeventcheck != "":
+			var rec = preload("res://scripts/race_eventcheck.gd").new()
+			rec.main = self
+			rec.out = raceeventcheck
+			add_child(rec)
 		if weathercheck != "":
 			var wc = preload("res://scripts/weathercheck.gd").new()
 			wc.main = self
@@ -486,12 +494,12 @@ func testing() -> String:
 ## Боевое обучение: в обычной игре и в его проверке; в остальных проверках и прогонах карточки бой не прерывают
 ## Играет человек, а не проверка: только тогда игра пишет его настройки iPod и прочее «на выходе»
 func user_play() -> bool:
-	return testing() == "" and ipodcheck == "" and transcheck == "" and deathcheck == "" and uiqa == "" and trainingcheck == "" and golda67check == "" and soundcheck == "" and modecheck == "" and racecheck == "" and racenet == "" and weathercheck == "" and microloanscheck == "" and fivenightscheck == "" and uicheck == "" and trailermini == "" and (playtest == "" or playtest == "golda67") and trailermodes == "" and not voicecheck
+	return testing() == "" and ipodcheck == "" and transcheck == "" and deathcheck == "" and uiqa == "" and trainingcheck == "" and golda67check == "" and soundcheck == "" and modecheck == "" and racecheck == "" and racenet == "" and weathercheck == "" and raceeventcheck == "" and microloanscheck == "" and fivenightscheck == "" and uicheck == "" and trailermini == "" and (playtest == "" or playtest == "golda67") and trailermodes == "" and not voicecheck
 
 func tutorial_on() -> bool:
 	if tutorialcheck != "":
 		return true
-	return testing() == "" and ipodcheck == "" and transcheck == "" and deathcheck == "" and uiqa == "" and trainingcheck == "" and golda67check == "" and modecheck == "" and soundcheck == "" and racecheck == "" and racenet == "" and weathercheck == "" and microloanscheck == "" and fivenightscheck == "" and uicheck == "" and trailermini == "" and playtest == "" and trailermodes == "" and not voicecheck
+	return testing() == "" and ipodcheck == "" and transcheck == "" and deathcheck == "" and uiqa == "" and trainingcheck == "" and golda67check == "" and modecheck == "" and soundcheck == "" and racecheck == "" and racenet == "" and weathercheck == "" and raceeventcheck == "" and microloanscheck == "" and fivenightscheck == "" and uicheck == "" and trailermini == "" and playtest == "" and trailermodes == "" and not voicecheck
 
 ## Кинематографичный запуск из меню (NEW GAME, CONTINUE, LOAD GAME): шторка → игра создаётся за ней → мир проявляется,
 ## камера облетает Пахана, HUD появляется по очереди, потом управление и сюжет. Повторный вызов во время перехода игнорируется.

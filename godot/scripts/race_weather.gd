@@ -25,8 +25,6 @@ const WEATHERS := {
 		"mods": {"bot": 0.97}, "fog": 0.006, "sky": [Color(0.02, 0.02, 0.05), Color(0.08, 0.07, 0.12)], "light": 0.08, "night": true},
 }
 const WEATHER_ORDER := ["random", "clear", "rain", "fog", "wind", "ice", "dust", "night"]
-const VAN := Vector3(4.4, 2.2, 2.0)   # коробка столкновения буханки: длина (вдоль хода), высота, ширина
-const VAN_HIT := 0.25                 # запас к касанию: буханка — твёрдое тело и толкает гонщика носом, вплотную не подходит
 
 ## Случайные ситуации: t — сколько длится, w — вес выбора, need — только при такой погоде
 const HAPPENINGS := {
@@ -106,6 +104,11 @@ func _look() -> void:
 	if xf.uses_pbr_surfaces():
 		if env != null and sun != null:
 			RaceTrack.SurfaceStyle.configure_light(env, sun, id)
+			if xf.id == "irkutsky_trakt" and id == "clear":
+				env.fog_density = 0.00185
+				env.tonemap_exposure = 0.96
+			elif xf.id == "irkutsky_trakt" and id == "dust":
+				_irkutsky_dust()
 		RaceTrack.SurfaceStyle.set_wet(xf.mats, id == "rain", id == "ice")
 	elif id == "rain" or id == "ice":
 		var road: StandardMaterial3D = xf.mats["road"]
@@ -121,6 +124,19 @@ func _look() -> void:
 		particles = _precip(id)
 	if bool(W.get("night", false)):
 		_night_lights()
+
+# The dusty skyline stays warm at the horizon, with cool fill on the facades.
+func _irkutsky_dust() -> void:
+	var sky := env.sky.sky_material as ProceduralSkyMaterial
+	sky.sky_top_color = Color("#57687b")
+	sky.sky_horizon_color = Color("#b9a68e")
+	sky.ground_horizon_color = Color("#82776c")
+	env.fog_light_color = Color("#9b948b")
+	env.fog_density = 0.0068
+	env.fog_sky_affect = 0.42
+	env.ambient_light_color = Color("#aebbd0")
+	env.tonemap_exposure = 0.98
+	sun.light_energy = 0.92
 
 ## осадки вокруг камеры: капли, снег, пыль, листья
 func _precip(kind: String) -> GPUParticles3D:
@@ -144,6 +160,8 @@ func _precip(kind: String) -> GPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if kind == "rain" else BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_color = {"rain": Color(0.75, 0.82, 0.95, 0.45), "ice": Color(1, 1, 1, 0.9), "dust": Color(0.6, 0.5, 0.36, 0.55), "wind": Color(0.85, 0.55, 0.2, 0.9)}[kind]
+	if race.track != null and race.track.id == "irkutsky_trakt" and kind == "dust":
+		m.albedo_color = Color(0.75,0.68,0.58,0.31)
 	if race.track != null and race.track.winter() and kind in ["dust", "wind"]:
 		m.albedo_color = Color(0.92, 0.95, 1.0, 0.6)
 	q.material = m
@@ -304,7 +322,7 @@ func _build(h: Dictionary) -> void:
 			body.sync_to_physics = false
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
-			bs.size = VAN
+			bs.size = Vector3(4.4, 2.2, 2.0)
 			cs.shape = bs
 			cs.position.y = 1.1
 			body.add_child(cs)
@@ -391,14 +409,8 @@ func _run(h: Dictionary, dt: float) -> void:
 			xf.origin = (h["from"] as Vector3).lerp(h["to"], u)
 			body.global_transform = xf
 			if race.authority:
-				# касание — по коробке машины в её осях (x — вдоль хода), а не по расстоянию до центра: машина толкает
-				# гонщика перед собой и держит его на полдлины + радиус, так что «ближе 2,6 м» могло не наступить никогда
-				var rad := float(RaceData.PHYS["radius"]) + VAN_HIT
-				var inv := xf.affine_inverse()
 				for r in race.riders:
-					var lp: Vector3 = inv * r.global_position
-					var touch := absf(lp.x) < VAN.x * 0.5 + rad and absf(lp.z) < VAN.z * 0.5 + rad and lp.y > -rad * 2.0 and lp.y < VAN.y + rad
-					if touch and not (h["hit"] as Dictionary).has(r.slot):
+					if (r.global_position - xf.origin).length() < 2.6 and not (h["hit"] as Dictionary).has(r.slot):
 						(h["hit"] as Dictionary)[r.slot] = true
 						r.speed *= 0.4
 						r.side_v += right * 6.0
@@ -469,7 +481,7 @@ func _set_rain(on: bool) -> void:
 			particles.queue_free()
 			particles = null
 		if env != null:
-			env.fog_density = float(W.get("fog", 0.0032))
+			env.fog_density = 0.0068 if id == "dust" and race.track.id == "irkutsky_trakt" else float(W.get("fog", 0.0032))
 
 ## что выпадет из коробки: во время «акции» — только ТУРБО-БАЛЛОН
 func box_item(normal: String) -> String:

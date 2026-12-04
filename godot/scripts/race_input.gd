@@ -11,6 +11,7 @@ var drift := false      # держит занос
 var boost := false      # держит турбо
 var jump := false       # нажал прыжок в этом шаге
 var jump_held := false  # держит кнопку прыжка
+var trick := 0          # направление, зафиксированное на фронте действия
 var item := false       # нажал «предмет» в этом шаге
 var look_back := false
 
@@ -21,7 +22,7 @@ func sanitize() -> RaceInput:
 	return self
 
 ## Ввод игрока. sens — чувствительность поворота из настроек гонки; стик геймпада — плавный, клавиши — полный.
-static func from_actions(sens: float, jump_edge: bool, item_edge: bool) -> RaceInput:
+static func from_actions(sens: float, jump_edge: bool, item_edge: bool, trick_edge := 0) -> RaceInput:
 	var r := RaceInput.new()
 	r.throttle = Input.get_action_strength("race_accelerate")
 	r.brake = Input.get_action_strength("race_brake")
@@ -39,10 +40,32 @@ static func from_actions(sens: float, jump_edge: bool, item_edge: bool) -> RaceI
 	r.drift = Input.is_action_pressed("race_drift")
 	r.boost = Input.is_action_pressed("race_boost")
 	r.jump = jump_edge
+	r.trick = trick_edge
 	r.jump_held = Input.is_action_pressed("race_jump")
 	r.item = item_edge
 	r.look_back = Input.is_action_pressed("race_look_back")
 	return r.sanitize()
+
+static func trick_direction() -> int:
+	var x := Input.get_action_strength("race_right") - Input.get_action_strength("race_left")
+	var y := Input.get_action_strength("race_brake") - Input.get_action_strength("race_accelerate")
+	var stick := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	for device in Input.get_connected_joypads():
+		var ax := Input.get_joy_axis(device, JOY_AXIS_LEFT_X)
+		var ay := Input.get_joy_axis(device, JOY_AXIS_LEFT_Y)
+		if absf(ax) > absf(stick.x):
+			stick.x = ax
+		if absf(ay) > absf(stick.y):
+			stick.y = ay
+	if absf(stick.x) > absf(x):
+		x = stick.x
+	if absf(stick.y) > absf(y):
+		y = stick.y
+	if absf(x) >= absf(y) and absf(x) >= 0.35:
+		return 2 if x < 0.0 else 3
+	if absf(y) >= 0.35:
+		return 4 if y < 0.0 else 5
+	return 1
 
 ## компактно для сети: 4 байта (газ, тормоз и руль — байтами, флаги — битами); race_net дописывает 2 байта номера ввода
 func pack() -> PackedByteArray:
