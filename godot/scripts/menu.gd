@@ -894,6 +894,8 @@ func _open(title: String, lines: Array, actions: Array, start := 0, title_size :
 		var l2 := Label.new()
 		l2.add_theme_font_override("font", serif)
 		l2.add_theme_font_size_override("font_size", 27)
+		l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l2.custom_minimum_size = Vector2(640, 0)
 		l2.mouse_filter = Control.MOUSE_FILTER_STOP
 		l2.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		box.add_child(l2)
@@ -932,6 +934,8 @@ func _panel_select(i: int, sound := true, kind := "move") -> void:
 		var txt = r["text"]
 		var s: String = String(txt.call()) if txt is Callable else String(txt)
 		l.text = ("▶ " if k == i else "   ") + s + ("   ◀ ▶" if k == i and r["adj"] != null else "")
+		## длинные строки (погода, описания) — мельче и с переносом по словам
+		l.add_theme_font_size_override("font_size", 27 if s.length() <= 34 else (21 if s.length() <= 62 else 17))
 		l.add_theme_color_override("font_color", WHITE if k == i else GREY)
 	var cur: Label = panel_rows[i]["label"]
 	var sc := cur.get_parent().get_parent() as ScrollContainer

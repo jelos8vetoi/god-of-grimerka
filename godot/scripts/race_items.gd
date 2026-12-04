@@ -217,18 +217,17 @@ static func _build(id: String, r: Node3D) -> void:
 		_:
 			cyl(r, 0.25, 0.25, 0.5, rust)
 
-## лужа на дороге (мыло): пятно с бликом, пузыри и опрокинутый флакон
+## The shader masks the plane at exactly the gameplay radius.
 static func puddle(rad: float) -> Node3D:
-	var n := Node3D.new()
-	var slick := mat("pd_slick", Color(0.8, 0.95, 1.0), 0.03, 0.4, 0.15, 0.72)
-	cyl(n, rad, rad, 0.03, slick, Vector3(0, 0.03, 0), Vector3.ZERO, 22)
-	cyl(n, rad * 0.62, rad * 0.62, 0.035, mat("pd_slick2", Color(0.95, 1.0, 1.0), 0.02, 0.5, 0.3, 0.55), Vector3(rad * 0.18, 0.035, -rad * 0.1), Vector3.ZERO, 16)
-	var bub := mat("so_bub", Color(0.85, 0.95, 1.0), 0.05, 0.3, 0.3, 0.45)
-	for k in 7:
-		var a := TAU * k / 7.0 + 0.4
-		ball(n, 0.1 + 0.05 * (k % 3), bub, Vector3(cos(a) * rad * 0.6, 0.1, sin(a) * rad * 0.6))
-	var b := model("soap", 0.9)
-	b.position = Vector3(-rad * 0.3, 0.2, rad * 0.25)
-	b.rotation = Vector3(0, 0.7, PI / 2 + 0.1)
-	n.add_child(b)
-	return n
+	var root := Node3D.new()
+	var surface := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * rad * 2.0
+	surface.mesh = plane
+	surface.position.y = 0.026
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://assets/shaders/race_soap.gdshader")
+	surface.material_override = finish
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(surface)
+	return root

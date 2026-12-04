@@ -16,7 +16,8 @@ signal failed(reason: String)        # не удалось создать или
 signal closed(reason: String)        # лобби закрыто (хост вышел, нас отключили) — игра уже офлайн
 signal loading(cfg: Dictionary)      # хост начал гонку: строим трассу
 
-const PROTO := 2
+const PROTO := 4
+const INPUT_BYTES := 9
 const RIDER_BYTES := 41
 const PORT := 24710                  # UDP-порт игры по умолчанию
 const DISCOVERY_PORT := 24711        # UDP: объявления лобби в локальной сети
@@ -48,6 +49,8 @@ var bytes_t0 := 0
 var snap_t := 0.0
 var input_t := 0.0
 var jump_count := 0                  # счётчик фронтов повторяется даже после потери пакета
+var trick_count := 0
+var sent_trick := 0
 var sticky := RaceInput.new()        # нажатия между отправками ввода
 var seq := 0                         # клиент: номер последнего отправленного ввода (хост вернёт его в снимке)
 var tick := 0
@@ -250,7 +253,7 @@ func c_input(b) -> void:
 	var id := _from_client()
 	if id == 0 or not _rate_ok(id, "c_input"):
 		return
-	if typeof(b) != TYPE_PACKED_BYTE_ARRAY or (b as PackedByteArray).size() != 7:
+	if typeof(b) != TYPE_PACKED_BYTE_ARRAY or (b as PackedByteArray).size() != INPUT_BYTES:
 		rejected += 1
 		return
 	if race == null or not is_instance_valid(race) or not (race.state in ["countdown", "race", "done"]):
@@ -265,6 +268,12 @@ func c_input(b) -> void:
 	var presses: int = (count - r.net_jump_count) & 0xff
 	r.net_jump_count = count
 	r.net_jump_pending = mini(2, r.net_jump_pending + presses)
+	var trick_edge: int = (b as PackedByteArray).decode_u8(7)
+	if trick_edge != r.net_trick_count:
+		r.net_trick_count = trick_edge
+		var mode: int = (b as PackedByteArray).decode_u8(8)
+		if mode >= 1 and mode <= 5:
+			r.net_trick_pending = mode
 	inp.item = inp.item or r.net_input.item
 	r.net_input = inp
 
@@ -310,6 +319,8 @@ func _cfg_for(cfg: Dictionary, me: int) -> Dictionary:
 func race_ready(r) -> void:
 	race = r
 	jump_count = 0
+	trick_count = 0
+	sent_trick = 0
 	input_t = 0.0
 	sticky = RaceInput.new()
 	if is_host:
@@ -606,9 +617,12 @@ func h_results(rows) -> void:
 func client_input(inp: RaceInput, dt: float) -> void:
 	if inp.jump:
 		jump_count = (jump_count + 1) & 0xff
+	if inp.trick > 0:
+		trick_count = (trick_count + 1) & 0xff
+		sent_trick = inp.trick
 	sticky.item = sticky.item or inp.item
 	input_t -= dt
-	if input_t > 0.0 and not inp.jump:
+	if input_t > 0.0 and not inp.jump and inp.trick == 0:
 		return
 	input_t = 1.0 / INPUT_HZ
 	var send := RaceInput.new()
@@ -624,9 +638,11 @@ func client_input(inp: RaceInput, dt: float) -> void:
 	sticky = RaceInput.new()
 	seq = (seq + 1) & 0xFFFF
 	var pk := send.pack()
-	pk.resize(7)
+	pk.resize(INPUT_BYTES)
 	pk.encode_u16(4, seq)
 	pk.encode_u8(6, jump_count)
+	pk.encode_u8(7, trick_count)
+	pk.encode_u8(8, sent_trick)
 	_send_input(pk)
 
 func set_ready(on: bool) -> void:

@@ -19,6 +19,8 @@ const SIZE := {
 	"playground": Vector3(8.0, 4.5, 6.0), "power_pole": Vector3(1.6, 8.0, 0.6), "heating_pipe": Vector3(10.0, 2.0, 1.2),
 	"bench": Vector3(2.0, 1.0, 0.8), "transformer_booth": Vector3(3.5, 3.5, 3.0), "tower_crane": Vector3(12.0, 32.0, 4.0),
 	"old_van": Vector3(2.0, 2.2, 4.4), "gazebo": Vector3(4.0, 3.2, 4.0),
+	# транспорт динамических событий (модели делает Codex; размер = столкновение события, RaceData.EVENTS[...]["size"])
+	"mercedes_v_class": Vector3(1.93, 1.88, 5.14), "marshrutka": Vector3(2.0, 2.2, 4.4),
 }
 ## поворот модели, чтобы её лицо смотрело по +Z: Tripo выгружает модели лицом по +X (export_orientation "+x"),
 ## поэтому по умолчанию −90°; отдельные исключения — здесь (подобраны по листу --propsheet)
@@ -46,6 +48,9 @@ static func _info(id: String) -> Array:
 	inst.free()
 	_cache[id] = [ps, acc[0]]
 	return _cache[id]
+
+static func bounds_of(id: String) -> AABB:
+	return _info(id)[1]
 
 static func _walk(n: Node3D, xf: Transform3D, acc: Array) -> void:
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:

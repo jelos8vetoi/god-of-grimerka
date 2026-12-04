@@ -35,6 +35,11 @@ var map: Control
 var count_l: Label
 var count_shown := -1
 var wrong_l: Label
+var local_map_center := Vector2.ZERO
+var local_map_angle := 0.0
+var local_map_zoom := 1.22
+var local_map_initialized := false
+var overview_map := false
 var flash_l: Label
 var feed_box: VBoxContainer
 var dust: ColorRect
@@ -48,8 +53,12 @@ var item_pivot: Node3D
 var lap_plate: Polygon2D
 var final_on := false
 var trick_l: Label
-var combo_l: Label
+var air_bonus_l: Label
+var trick_tween: Tween
+var air_bonus_tween: Tween
+var combo_l: Label                 # прежний счётчик комбо — спрятан: комбо и награды теперь в индикаторе стиля
 var combo_bar: ColorRect
+var style_hud: RaceStyleHud        # STYLE RANK справа под карточкой предмета (race_style_hud.gd)
 var boost_l: Label
 var tip_l: Label               # совет перед стартом (облёт и отсчёт)
 static var tip_n := -1         # какой совет показать: каждый заезд — следующий
@@ -257,14 +266,19 @@ func _build() -> void:
 		tip_n = randi() % tps.size()
 	tip_n += 1
 	var tip: String = tps[tip_n % tps.size()]
-	for a in ["race_drift", "race_jump", "race_boost"]:
+	for a in ["race_drift", "race_jump", "race_boost", "race_trick"]:
 		tip = tip.replace("{%s}" % a, "[%s]" % " / ".join(RaceSave.keys_of(a)))
 	tip_l.text = tip
 	# трюки и комбо — в нижней части экрана
-	trick_l = _text(stage, "", 44, Color(1.0, 0.85, 0.25), Vector2(0, 560), serif)
-	trick_l.size = Vector2(STAGE.x, 56)
-	trick_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	trick_l.add_theme_constant_override("outline_size", 12)
+	trick_l = _text(stage, "", 27, Color(1.0, 0.85, 0.25), Vector2(1220, 622), serif)
+	trick_l.size = Vector2(340, 34)
+	trick_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	trick_l.add_theme_constant_override("outline_size", 7)
+	air_bonus_l = _text(stage, "TURBO BONUS!", 18, WHITE, Vector2(1280, 726), serif)
+	air_bonus_l.size = Vector2(280, 28)
+	air_bonus_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	air_bonus_l.add_theme_constant_override("outline_size", 6)
+	air_bonus_l.modulate.a = 0.0
 	trick_l.modulate.a = 0.0
 	combo_l = _text(stage, "", 30, Color(1.0, 0.85, 0.25), Vector2(1290, 668), serif)
 	combo_l.size = Vector2(270, 36)
@@ -275,6 +289,11 @@ func _build() -> void:
 	combo_bar.color = Color(1.0, 0.85, 0.25)
 	combo_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(combo_bar)
+	combo_l.visible = false
+	combo_bar.visible = false
+	style_hud = RaceStyleHud.new()
+	style_hud.position = Vector2(1038, 11)     # между временем и карточкой предмета, выше описания предмета
+	stage.add_child(style_hud)
 	# Скорость под верхними показателями, запасы турбо и дрифта справа.
 	speed_l = _text(stage, "0 км/ч", 28, WHITE, Vector2(STAGE.x * 0.5 - 120, 262), tech)
 	speed_l.size = Vector2(240, 34)
@@ -286,12 +305,17 @@ func _build() -> void:
 	for k in 3:
 		drift_bars.append(_meter(Vector2(1390 + k * 56, 836), Vector2(52, 6), race._drift_col(k + 1)))
 	# слева снизу: мини-карта
+	var map_view := Control.new()
+	map_view.position = Vector2(30,640)
+	map_view.size = Vector2(230,230)
+	map_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_view.clip_contents = race.track.id == "irkutsky_trakt"
+	stage.add_child(map_view)
 	map = Control.new()
-	map.position = Vector2(30, 640)
-	map.size = Vector2(230, 230)
+	map.size = map_view.size
 	map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map.draw.connect(_draw_map)
-	stage.add_child(map)
+	map_view.add_child(map)
 	# центр: отсчёт, «не туда», вспышки, лента
 	count_l = _text(stage, "", 220, WHITE, Vector2(0, 220), serif)
 	count_l.size = Vector2(STAGE.x, 260)
@@ -419,8 +443,9 @@ func _process(dt: float) -> void:
 		item_card.visible = String(race.cfg.get("mode", "single")) != "time"
 		shield_l.text = "ФИЛЬТР %.0f с" % me.shield_t if me.shield_t > 0.0 else ""
 		boost_l.text = "РАЗГОН МОТОРА %.0f с" % me.overclock_t if me.overclock_t > 0.0 else ("ВОЗДУШНЫЙ МЕШОК" if me.draft > 0.5 else "")
-		combo_l.text = "КОМБО ×%d" % me.combo if me.combo >= 2 else ""
-		combo_bar.size.x = 200.0 * clampf(me.combo_t / float(RaceData.PHYS["combo_t"]), 0.0, 1.0) if me.combo >= 2 else 0.0
+		combo_l.text = "COMBO ×%d" % me.combo if me.combo >= 2 else ""
+		combo_bar.size.x = 200.0 * clampf(me.combo_t / float(RaceData.AIR.combo_window), 0.0, 1.0) if me.combo >= 2 else 0.0
+		style_hud.rider = me
 		@warning_ignore("integer_division")
 		wrong_l.visible = me.wrong_t > float(RaceData.PHYS["wrong_way"]) and not me.finished and int(Time.get_ticks_msec() / 300) % 2 == 0
 	tip_l.modulate.a = move_toward(tip_l.modulate.a, 1.0 if race.state in ["intro", "countdown"] else 0.0, dt * 3.0)
@@ -433,6 +458,8 @@ func _process(dt: float) -> void:
 	if ctrl_t <= 0.0:
 		ctrl_t = 0.5
 		controls_refresh()
+	if race.track.id == "irkutsky_trakt" and me != null:
+		_map_follow(me,dt)
 	map.queue_redraw()
 
 static func fmt(t: float) -> String:
@@ -445,6 +472,9 @@ static func fmt(t: float) -> String:
 func _draw_map() -> void:
 	var xf: RaceTrack = race.track
 	if xf == null or xf.P.size() < 2:
+		return
+	if xf.id == "irkutsky_trakt" and not overview_map and race.local!=null:
+		_draw_local_map(xf,race.local)
 		return
 	var mn := Vector2(INF, INF)
 	var mx := Vector2(-INF, -INF)
@@ -486,12 +516,22 @@ func _draw_map() -> void:
 			map.draw_line(c - nr, c + nr, Color(0.2, 0.2, 0.22, 0.9), 2.0, true)
 	# путь до следующей точки — красным по дороге
 	if me != null and not me.finished and me.proj is Dictionary and me.proj.has("i"):
+		var route := PackedVector2Array()
 		var i0: int = int(me.proj["i"])
+		if xf.id == "irkutsky_trakt" and me.on_short:
+			var u := float(me.proj.get("ss", 0.0))
+			while u < xf.SL:
+				route.append(to.call(xf.SP[xf.short_point(u)]))
+				u += 3.0
+			i0 = xf.at_s(xf.short_to)
+		elif _via_short(xf, me):
+			for q in _short_route(xf, me, 9999.0):           # обрушение: путь через срезку (race_event_collapse.gd)
+				route.append(to.call(q))
+			i0 = xf.at_s(xf.short_to)
 		var i1: int = xf.at_s(float(xf.gates[nxt]["s"]))
 		var n := xf.P.size()
 		var steps := posmod(i1 - i0, n)
 		if steps < n * 0.9:
-			var route := PackedVector2Array()
 			var j := 0
 			while j <= steps:
 				route.append(to.call(xf.P[(i0 + j) % n]))
@@ -499,6 +539,7 @@ func _draw_map() -> void:
 			route.append(to.call(xf.P[i1]))
 			if route.size() >= 2:
 				map.draw_polyline(route, RED, 3.5, true)
+	_draw_block(func(p: Vector3) -> Vector2: return to.call(p))
 	# следующая точка: ромб и расходящееся кольцо
 	if me != null and not me.finished:
 		var gc: Vector2 = to.call(xf.gates[nxt]["pos"])
@@ -524,6 +565,157 @@ func _draw_map() -> void:
 		map.draw_colored_polygon(tri_o, INK)
 		map.draw_colored_polygon(tri, WHITE)
 		map.draw_circle(c, 2.5, RED)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.physical_keycode==KEY_M and event.pressed and not event.echo:
+		if race != null and race.track.id=="irkutsky_trakt" and race.state in ["countdown","race","done"]:
+			overview_map = not overview_map
+			get_viewport().set_input_as_handled()
+
+func _map_follow(me: RaceRider, dt: float) -> void:
+	var pos := Vector2(me.global_position.x,me.global_position.z)
+	var motion := me.get_real_velocity()
+	var direction := motion if motion.length_squared()>16.0 else me.fwd()
+	var target_angle := atan2(direction.x,direction.z)
+	var target_zoom := lerpf(1.43,0.84,smoothstep(5.0,28.0,motion.length()))
+	if not local_map_initialized or pos.distance_squared_to(local_map_center)>900.0:
+		local_map_center = pos
+		local_map_angle = target_angle
+		local_map_zoom = target_zoom
+		local_map_initialized = true
+	else:
+		local_map_center = local_map_center.lerp(pos,1.0-exp(-dt*12.0))
+		local_map_angle = lerp_angle(local_map_angle,target_angle,1.0-exp(-dt*8.0))
+		local_map_zoom = lerpf(local_map_zoom,target_zoom,1.0-exp(-dt*3.4))
+
+func _local_map_point(pos: Vector3) -> Vector2:
+	var delta := Vector2(pos.x,pos.z)-local_map_center
+	var forward := Vector2(sin(local_map_angle),cos(local_map_angle))
+	var across := Vector2(-forward.y,forward.x)
+	return Vector2(115,150)+local_map_zoom*Vector2(delta.dot(across),-delta.dot(forward))
+
+func _draw_local_map(track: RaceTrack, me: RaceRider) -> void:
+	var outline := Color(0.06,0.068,0.08,0.90)
+	var broad := PackedVector2Array()
+	for i in range(0,track.P.size(),4):
+		broad.append(_local_map_point(track.P[i]))
+	broad.append(broad[0])
+	map.draw_polyline(broad,outline,9.0,true)
+	map.draw_polyline(broad,Color(0.94,0.93,0.90,0.90),4.4,true)
+	if track.SP.size()>1:
+		var branch := PackedVector2Array()
+		for i in range(0,track.SP.size(),3):
+			branch.append(_local_map_point(track.SP[i]))
+		branch.append(_local_map_point(track.SP[-1]))
+		map.draw_polyline(branch,outline,7.0,true)
+		for j in range(0,branch.size()-1,2):
+			map.draw_line(branch[j],branch[j+1],Color(0.45,0.91,0.78,0.95),3.2,true)
+	var gate := int(me.next_gate)
+	var max_route := 148.0
+	var route := PackedVector2Array()
+	var remaining := max_route
+	var s := me.s
+	if me.on_short:
+		var u := float(me.proj.get("ss",0.0))
+		while u < track.SL and remaining>0.0:
+			route.append(_local_map_point(track.SP[track.short_point(u)]))
+			u+=3.0
+			remaining-=3.0
+		s=track.short_to
+	elif _via_short(track,me):
+		for q in _short_route(track,me,remaining):           # обрушение: путь через срезку (race_event_collapse.gd)
+			route.append(_local_map_point(q))
+			remaining-=3.0
+		s=track.short_to
+	var to_gate := fposmod(float(track.gates[gate]["s"])-s,track.L)
+	var draw_len := minf(remaining,to_gate)
+	var d := 0.0
+	while d<=draw_len:
+		route.append(_local_map_point(track.point(s+d)))
+		d+=3.0
+	if route.size()>=2:
+		map.draw_polyline(route,Color(0.96,0.31,0.27,0.94),2.6,true)
+	for k in range(mini(3,track.gates.size())):
+		var next_gate: Dictionary = track.gates[(gate+k)%track.gates.size()]
+		var p := _local_map_point(next_gate["pos"])
+		if k>0 and not Rect2(12,12,206,206).has_point(p):
+			continue
+		if k==0 and not Rect2(14,14,202,202).has_point(p):
+			var center := Vector2(115,150)
+			var direction := p-center
+			var coefficient := 1.0
+			for axis in 2:
+				if absf(direction[axis])>0.001:
+					var bound := 216.0 if direction[axis]>0.0 else 14.0
+					coefficient=minf(coefficient,(bound-center[axis])/direction[axis])
+			p=center+direction*coefficient
+		var sz := 7.0 if k==0 else 3.8
+		map.draw_colored_polygon(PackedVector2Array([p+Vector2(0,-sz),p+Vector2(sz,0),
+			p+Vector2(0,sz),p+Vector2(-sz,0)]),RED if k==0 else WHITE)
+		if k==0:
+			map.draw_arc(p,10.0,0.0,TAU,24,Color(RED,0.68),1.5,true)
+	_draw_block(func(q: Vector3) -> Vector2: return _local_map_point(q))
+	for opponent: RaceRider in race.riders:
+		if opponent==me or opponent.disconnected:
+			continue
+		var p := _local_map_point(opponent.global_position)
+		map.draw_circle(p,5.9,INK,true,-1.0,true)
+		map.draw_circle(p,4.2,RaceVisual.RIDERS.get(opponent.rider_id,RaceVisual.RIDERS["pahan"])["tint"],true,-1.0,true)
+	var p := _local_map_point(me.global_position)
+	var arrow := PackedVector2Array([Vector2(0,-10),Vector2(7,7),Vector2(0,4),Vector2(-7,7)])
+	var rim := PackedVector2Array()
+	var ink := PackedVector2Array()
+	for v in arrow:
+		rim.append(p+v*1.29)
+		ink.append(p+v)
+	map.draw_colored_polygon(rim,INK)
+	map.draw_colored_polygon(ink,WHITE)
+	map.draw_circle(p,2.4,RED)
+
+## главная дорога за развилкой обрушилась (race_events.route_short) и следующая точка — за развилкой: путь — срезкой
+func _via_short(track: RaceTrack, me: RaceRider) -> bool:
+	if race.track_events == null or me.on_short or not race.track_events.route_short(me):
+		return false
+	var gate_s := float(track.gates[me.next_gate]["s"])
+	var rel := fposmod(me.s - track.short_from + track.L * 0.5, track.L) - track.L * 0.5
+	return rel > 0.0 or fposmod(gate_s - me.s, track.L) > fposmod(track.short_from - me.s, track.L)
+
+## точки пути через срезку: от гонщика до развилки (из тупика — назад), по срезке до слияния; шаг 3 м
+func _short_route(track: RaceTrack, me: RaceRider, budget: float) -> Array:
+	var out: Array = []
+	var rel := fposmod(me.s - track.short_from + track.L * 0.5, track.L) - track.L * 0.5
+	var d := 0.0
+	if rel > 0.0:
+		d = rel
+		while d >= 0.0 and budget > 0.0:
+			out.append(track.point(track.short_from + d))
+			d -= 3.0
+			budget -= 3.0
+	else:
+		while d <= -rel and budget > 0.0:
+			out.append(track.point(me.s + d))
+			d += 3.0
+			budget -= 3.0
+	var u := 0.0
+	while u < track.SL and budget > 0.0:
+		out.append(track.SP[track.short_point(u)])
+		u += 3.0
+		budget -= 3.0
+	return out
+
+## провал на мини-карте: красный крест (мигает, пока только трещины)
+func _draw_block(proj: Callable) -> void:
+	if race.track_events == null:
+		return
+	var bi: Array = race.track_events.block_info()
+	if bi.is_empty():
+		return
+	if not bool(bi[2]) and int(Time.get_ticks_msec() / 250) % 2 == 0:
+		return
+	var c: Vector2 = proj.call(bi[0])
+	for k in [Vector2(6, 6), Vector2(6, -6)]:
+		map.draw_line(c - k, c + k, INK, 5.0, true)
+		map.draw_line(c - k, c + k, RED, 3.0, true)
 
 # ---------------- события ----------------
 func countdown(n: int) -> void:
@@ -571,11 +763,20 @@ func trick_text(s: String, bad := false) -> void:
 	trick_l.text = s
 	trick_l.add_theme_color_override("font_color", RED if bad else Color(1.0, 0.85, 0.25))
 	trick_l.modulate.a = 1.0
-	trick_l.pivot_offset = trick_l.size * 0.5
-	trick_l.scale = Vector2(1.35, 1.35)
-	var tw := trick_l.create_tween().set_parallel(true)
-	tw.tween_property(trick_l, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(trick_l, "modulate:a", 0.0, 0.4).set_delay(0.9)
+	if trick_tween != null:
+		trick_tween.kill()
+	trick_l.pivot_offset = Vector2(trick_l.size.x, trick_l.size.y * 0.5)
+	trick_l.scale = Vector2.ONE * 1.12
+	trick_tween = trick_l.create_tween().set_parallel(true)
+	trick_tween.tween_property(trick_l, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	trick_tween.tween_property(trick_l, "modulate:a", 0.0, 0.35).set_delay(0.88)
+
+func show_air_bonus() -> void:
+	if air_bonus_tween != null:
+		air_bonus_tween.kill()
+	air_bonus_l.modulate.a = 1.0
+	air_bonus_tween = air_bonus_l.create_tween()
+	air_bonus_tween.tween_property(air_bonus_l, "modulate:a", 0.0, 0.36).set_delay(1.05)
 
 ## комбо выросло: надпись подпрыгивает
 func combo(n: int) -> void:
@@ -855,8 +1056,8 @@ func show_pause(on: bool) -> void:
 	if pause_panel != null:
 		return
 	pause_panel = _screen("ПАУЗА" if race.net == null else "СЕТЕВАЯ ГОНКА", "Гонка стоит · Esc — продолжить" if race.net == null else "Гонка идёт дальше — в сети её не остановить · Esc — назад к рулю")
-	var ctl := _text(pause_panel, "Управление: %s — газ · %s — тормоз · %s / %s — руль · %s — занос · %s — прыжок · %s — турбо · %s — предмет · %s — назад" % [
-		_k("race_accelerate"), _k("race_brake"), _k("race_left"), _k("race_right"), _k("race_drift"), _k("race_jump"), _k("race_boost"), _k("race_item"), _k("race_look_back")], 15, SILVER, Vector2(400, 270))
+	var ctl := _text(pause_panel, "Управление: %s — газ · %s — тормоз · %s / %s — руль · %s — занос · %s — прыжок · %s — трюк · %s — турбо · %s — предмет · %s — назад" % [
+		_k("race_accelerate"), _k("race_brake"), _k("race_left"), _k("race_right"), _k("race_drift"), _k("race_jump"), _k("race_trick"), _k("race_boost"), _k("race_item"), _k("race_look_back")], 15, SILVER, Vector2(400, 270))
 	ctl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # сначала перенос, потом ширина: иначе ширина растёт по тексту
 	ctl.custom_minimum_size = Vector2(800, 0)
 	ctl.size = Vector2(800, 0)

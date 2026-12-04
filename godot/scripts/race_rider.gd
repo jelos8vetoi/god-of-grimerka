@@ -58,6 +58,9 @@ var wall_cd := 0.0            # пауза между эффектами уда�
 var wall_drift_cd := 0.0
 var wall_push := Vector3.ZERO
 var wall_yaw := 0.0
+var wall_bounce_t := 0.0       # после отскока от стены: тот же контакт второй импульс не даёт
+var wall_bounce_v := 0.0       # с какой скоростью в стену был тот отскок
+var mass_k := 1.0              # масса для толкотни (RaceData.RIDER_MASS)
 var wall_drive_t := 0.0
 var hop_hold_elapsed := -1.0
 var double_hop_used := false
@@ -71,12 +74,44 @@ var draft := 0.0               # 0..1: воздушный мешок за соп
 var draft_t := 0.0
 var overclock_t := 0.0         # РАЗГОН МОТОРА
 var ramp_air := false          # в воздухе после трамплина или пара — можно крутить трюк
+var air_src := ""              # откуда подбросило: "geyser" (струя), "roof" (сошёл с крыши V-Class) — для будущих трюков и комбо; гаснет при приземлении
 var trick_t := 0.0             # идёт трюк
 var trick_n := 0               # сколько трюков за этот прыжок
-var trick_dir := 1.0
-var trick_spin := 0.0          # видимый оборот (рад)
+var trick_mode := 0
+var trick_visual_mode := 0
+var trick_visual_t := 0.0
+var air_actions := {}
+var air_tricks := PackedInt32Array()
+var landed_tricks := PackedInt32Array()
+var landed_tricks_qualified := false
+var air_rings := {}
+var air_invalid := false
+var air_reward_cd := 0.0
+var air_reward_due := Vector2.ZERO # x: секунды ускорения, y: заряд
+var air_landing_notice := 0
+var combo_seen := {}
+var combo_paid := false
+var pivot_pitch := 0.0
+var jump_style := ""
+var jump_visual_time := 0.0
+var jump_visual_side := 0.0
 var combo := 0                 # множитель комбо: трюки и заносы подряд
 var combo_t := 0.0
+var combo_done := false        # награда за длинное комбо уже выдана (один раз за комбо)
+var style := RaceStyle.new()   # STYLE RANK (race_style.gd): единый счётчик наград, бафы рангов
+var _style_sync_in := 0.0
+var _style_sync_pts := 0.0
+var trick_dur := 0.0           # длительность идущего трюка, с (от вертикальной скорости и времени полёта)
+var trick_visual_dur := 0.0
+var trick_ang := 0.0           # вид: угол вращения трюка сейчас, рад (0..TAU)
+var trick_ang_v := 0.0         # и его угловая скорость (инерция гонщика и камера)
+var trick_cam := Vector3.ZERO  # смещение камеры от трюка: x — тангаж, z — крен, y — прибавка FOV
+var trick_settle_t := -1.0     # после докрученного трюка — затухающее «довращение» (инерция)
+var trick_settle_mode := 0
+var trick_snap_t := -1.0       # недокрутил: корпус с силой доворачивается к ближайшему положению
+var trick_snap_ang := 0.0
+var trick_snap_mode := 0
+var land_kick := 0.0           # отдача посадки после трюка, 1 → 0 (вид: тело и камера)
 var score := 0                 # очки стиля за гонку (трюки, заносы, мешок)
 # ---- вид предметов ----
 var item_shown := ""           # какой предмет сейчас висит над гонщиком
@@ -112,6 +147,8 @@ var snaps: Array = []          # клиент: снимки хоста [врем
 var net_err := Vector3.ZERO    # клиент: поправка от хоста, которую ещё доводим (мягко)
 var net_jump_count := 0
 var net_jump_pending := 0
+var net_trick_count := 0
+var net_trick_pending := 0
 var net_seq := 0               # хост: номер последнего учтённого ввода этого гонщика
 var vis_off := Vector3.ZERO    # клиент: видимый сдвиг после поправки хоста — гаснет, чтобы не было рывка
 # ---- звук ----
@@ -120,6 +157,7 @@ var engine: AudioStreamPlayer3D
 func setup(r, who: String, k: int, how: String, shadows := true) -> void:
 	race = r
 	rider_id = who
+	mass_k = float(RaceData.RIDER_MASS.get(who, 1.0))
 	title = RaceVisual.rider_name(who)
 	slot = k
 	kind = how
@@ -171,6 +209,21 @@ func place(xf: Transform3D) -> void:
 	ramp_air = false
 	trick_t = 0.0
 	trick_n = 0
+	trick_mode = 0
+	trick_visual_t = 0.0
+	air_src = ""
+	air_actions.clear()
+	air_tricks.clear()
+	air_rings.clear()
+	air_invalid = false
+	clear_combo(false)
+	trick_dur = 0.0
+	trick_visual_dur = 0.0
+	trick_settle_t = -1.0
+	trick_snap_t = -1.0
+	land_kick = 0.0
+	jump_style = ""
+	pivot_pitch = 0.0
 	air_t = 0.0
 	was_floor = true
 	wall_cd = 0.0
@@ -192,10 +245,14 @@ func fwd() -> Vector3:
 
 func ev(k: String, v = 0) -> void:
 	events.append([k, v])
+	if ai != null:
+		ai.on_event(k, v)                       # диагностика и реакции бота (race_ai.gd)
 	if events.size() > 200:
 		events = events.slice(-120)
 	if race != null:
 		race.on_rider_event(self, k, v)
+	if k == "fall" or k == "respawn":
+		style_lose(k)
 
 func slow_mul() -> float:
 	var m := 1.0
@@ -209,17 +266,208 @@ func add_slow(src: String, mul: float, t: float) -> void:
 func boosting() -> bool:
 	return boost_t > 0.0 or item_boost_t > 0.0 or turbo_on
 
-## трюк или занос удался: комбо растёт, пока между ними не больше combo_t секунд
-func combo_add(points: int) -> float:
-	var P := RaceData.PHYS
-	combo = mini(combo + 1, int(P["combo_max"]))
-	combo_t = float(P["combo_t"])
-	var mul := 1.0 + 0.25 * float(combo - 1)
-	score += int(float(points) * mul)
-	ev("combo", combo)
-	return mul
+## стильное действие: комбо (новое действие — множитель растёт) и STYLE RANK (повтор — меньше очков стиля).
+## style_mul — множитель очков стиля. Во время трюка комбо регистрируется сразу, очки стиля ждут посадки.
+func course_action(action: String, points: int, in_flight := false, style_mul := 1.0) -> void:
+	if finished or (race != null and not race.authority) or (in_flight and air_invalid):
+		return
+	if in_flight:
+		air_actions[action] = true
+	if not combo_seen.has(action) and combo < int(RaceData.AIR.combo_limit):
+		combo_seen[action] = true
+		combo = combo_seen.size()
+		combo_t = float(RaceData.AIR.combo_window)
+		score += roundi(float(points) * (1.0 + 0.25 * float(combo - 1)))
+		ev("combo", combo)
+	_award_style(action, float(RaceStyleData.POINTS.get(action, 0.0)) * style_mul)
+
+func _award_style(action: String, base: float, counts_for_turbo := true) -> void:
+	if base > 0.0 and style.add(action, base, maxi(1, combo), counts_for_turbo) > 0.0:
+		_style_confirm(action, "")
+
+func _style_confirm(action: String, lost: String) -> void:
+	_style_sync_pts = style.pts
+	_style_sync_in = RaceStyleData.SYNC_INTERVAL
+	var payload := [style.pts, action, lost, style.chances]
+	if action != "" or lost != "":
+		ev("style", payload)
+	elif race != null and race.net != null:
+		race.net.send_event(slot, "style", payload)
+
+func style_lose(kind: String, k := 1.0) -> void:
+	if race != null and not race.authority:
+		return
+	if style.lose(kind, k):
+		_style_confirm("", kind)
+
+## окно комбо истекло без ошибки: длинное комбо — турбо-импульс (один раз за комбо)
+func _combo_finish() -> void:
+	if combo_done or finished or (race != null and not race.authority):
+		return
+	var D := RaceStyleData
+	if combo < D.COMBO_MIN or style.combo_pts < D.COMBO_PTS:
+		return
+	combo_done = true
+	var i := mini(combo, D.COMBO_BOOST.size() - 1)
+	boost_t = maxf(boost_t, float(D.COMBO_BOOST[i]))
+	gain_turbo(float(D.COMBO_CHARGE[i]))
+	ev("combo_finish", combo)
+
+func clear_combo(notify := true) -> void:
+	var had_combo := combo > 0
+	combo = 0
+	combo_t = 0.0
+	combo_seen.clear()
+	combo_paid = false
+	combo_done = false
+	style.combo_pts = 0.0
+	landed_tricks.clear()
+	air_reward_due = Vector2.ZERO
+	air_landing_notice = 0
+	if notify and had_combo and (race == null or race.authority):
+		ev("combo", 0)
+
+func register_air_source(source: String) -> void:
+	air_src = source
+	course_action(source, 35, true)
+
+## полёт со стильного источника (трамплин, струя, пар, крыша) или через препятствие — трюк в нём даёт стиль
+func air_qualified() -> bool:
+	return RaceData.AIR.sources.has(air_src) or ["ring", "cyl_clear", "bus_clear", "trash_clear"].any(
+		func(k): return air_actions.has(k))
+
+func _trick_step(request: int, dt: float) -> void:
+	if trick_t > 0.0:
+		trick_t = maxf(0.0, trick_t - dt)
+		if is_zero_approx(trick_t):
+			# ровно ноль: иначе крошечный остаток засчитал бы трюк ещё раз кадром позже — с пустым видом 0
+			# (ошибка «air_0» при начислении стиля)
+			trick_t = 0.0
+			trick_n += 1
+			air_tricks.append(trick_mode)
+			course_action("air_%d" % trick_mode, 70, true, 0.0)
+			trick_mode = 0
+	if request >= 1 and request <= 5 and not air_invalid and trick_t <= 0.0 and trick_n < int(RaceData.AIR.flight_limit):
+		trick_mode = request
+		trick_dur = trick_duration(request)
+		trick_t = trick_dur
+		ev("trick", request)
+
+## Длительность вращения = база вида (сальто тяжелее бочки) × растяжение от оставшегося полёта: долгий полёт —
+## размашистее (не больше spin_slow), короткий — быстрее, но не быстрее spin_pop (сильный толчок вверх — резче):
+## начал поздно — не докрутишь.
+func trick_duration(mode: int) -> float:
+	var A := RaceData.AIR
+	var base := float(A.spin_dur[mode])
+	var vy := velocity.y
+	var pop := lerpf(float(A.spin_pop[1]), float(A.spin_pop[0]), clampf((vy + 2.0) / 12.0, 0.0, 1.0))
+	var g := float(RaceData.PHYS["gravity"])
+	var h := _height_above_ground()
+	var t_air := (maxf(vy, -40.0) + sqrt(maxf(0.0, vy * vy + 2.0 * g * h))) / g
+	return base * clampf(t_air * float(A.spin_air_k), pop, float(A.spin_slow))
+
+## высота низа гонщика над дорогой (луч вниз по миру), м
+func _height_above_ground() -> float:
+	if not is_inside_tree():
+		return 0.0
+	var from := global_position + Vector3.UP * 0.3
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 40.0, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return 0.0
+	return maxf(0.0, global_position.y - (hit["position"] as Vector3).y)
+
+func _finish_air(vy: float, off_road: bool) -> void:
+	var attempted := trick_n > 0 or trick_t > 0.0
+	var is_authority: bool = race == null or race.authority
+	var clean := not air_invalid and not off_road and spin_t <= 0.0 and vy >= -float(RaceData.AIR.safe_landing_v)
+	if not clean or trick_t > 0.0001:
+		clear_combo()
+		if attempted and is_authority:
+			ev("trick_fail", 0)
+			style_lose("trick_fail" if clean else "bad_landing")
+	elif attempted or not air_actions.is_empty():
+		var qualified := air_qualified()
+		if qualified:
+			course_action("land", 45, false, 1.0 + float(trick_n) * float(RaceStyleData.POINTS["land_trick"]) / float(RaceStyleData.POINTS["land"]))
+		if attempted and is_authority:
+			landed_tricks = air_tricks.duplicate()
+			landed_tricks_qualified = qualified
+			air_landing_notice = trick_n
+		# An ordinary hop remains useful for practice. A course obstacle or powered launch
+		# must be part of the flight to earn extra propulsion.
+		var chain := 0                         # цепочка оплачивается в конце комбо (_combo_finish, STYLE RANK)
+		if qualified and (trick_n > 0 or chain > 0) and air_reward_cd <= 0.0 and is_authority:
+			var base := float(RaceData.AIR.trick_boost) if trick_n > 0 else 0.0
+			var seconds := minf(float(RaceData.AIR.boost_cap), base + maxi(0, trick_n - 1) * float(RaceData.AIR.extra_trick_boost) + chain * float(RaceData.AIR.combo_boost))
+			var charge := float(RaceData.AIR.trick_charge) if trick_n > 0 else 0.0
+			charge = minf(float(RaceData.AIR.charge_cap), charge + maxi(0, trick_n - 1) * float(RaceData.AIR.extra_trick_charge) + chain * float(RaceData.AIR.combo_charge))
+			air_reward_due = Vector2(seconds, charge)
+	trick_n = 0
+	trick_t = 0.0
+	trick_mode = 0
+	trick_visual_t = 0.0
+	air_invalid = false
+	air_actions.clear()
+	air_tricks.clear()
+	air_rings.clear()
+	if race == null:
+		settle_air_landing()
+
+# Pending landing rewards are settled after rider contact and track events.
+# An impact or respawn in the landing frame cancels them via clear_combo().
+func settle_air_landing() -> void:
+	if finished or disconnected:
+		landed_tricks.clear()
+		air_landing_notice = 0
+		air_reward_due = Vector2.ZERO
+		return
+	for mode in landed_tricks:
+		var action := "air_%d" % mode
+		var base := float(RaceStyleData.POINTS[action]) if landed_tricks_qualified else float(RaceStyleData.FLAT_TRICK_POINTS[mode])
+		_award_style(action, base, landed_tricks_qualified)
+	landed_tricks.clear()
+	if air_landing_notice > 0:
+		ev("trick_land", air_landing_notice)
+		air_landing_notice = 0
+	if air_reward_due.x <= 0.0:
+		return
+	var seconds := air_reward_due.x
+	gain_turbo(air_reward_due.y)
+	air_reward_due = Vector2.ZERO
+	combo_paid = true
+	air_reward_cd = float(RaceData.AIR.reward_cd)
+	boost_t = maxf(boost_t, seconds)
+	ev("air_reward", seconds)
+
+func play_air_trick(mode: int) -> void:
+	if mode < 1 or mode > 5:
+		return
+	trick_visual_mode = mode
+	# свой трюк — точная длительность из физики; у кукол соперников — обычная
+	trick_visual_dur = trick_dur if trick_mode == mode and trick_dur > 0.0 else float(RaceData.AIR.spin_dur[mode])
+	trick_visual_t = trick_visual_dur
+	trick_settle_t = -1.0
+	trick_snap_t = -1.0
+
+## посадка после трюка: если вид ещё крутится (кукла соперника) — быстрый доворот; отдача тела и камеры
+func trick_landed_visual(n: int) -> void:
+	if trick_visual_t > 0.0:
+		trick_failed_visual()
+	land_kick = clampf(0.55 + 0.15 * float(n), 0.55, 1.0)
+
+## трюк оборвался у земли: корпус с силой доворачивается к ближайшему положению (вид)
+func trick_failed_visual() -> void:
+	if trick_visual_t > 0.0 and trick_visual_mode > 0:
+		trick_snap_ang = wrapf(trick_ang, -PI, PI)
+		trick_snap_mode = trick_visual_mode
+		trick_snap_t = 0.0
+	trick_visual_t = 0.0
+	trick_settle_t = -1.0
 
 func gain_turbo(n: float) -> void:
+	if n > 0.0:
+		n *= style.turbo_mul()                   # бафы STYLE RANK: всё, что пополняет турбо
 	turbo = minf(float(RaceData.PHYS["turbo_max"]), turbo + n)
 
 func drift_level() -> int:
@@ -285,7 +533,7 @@ func _steer(inp: RaceInput, dt: float, grounded: bool, surface_grip: float, char
 	var road_rate := inp.steer * steer_rate_at(speed)
 	var drift_turn := road_rate
 	var slip_target := 0.0
-	if not drifting and inp.drift and grounded and wall_drift_cd <= 0.0 and speed >= float(P["drift_min"]) and absf(inp.steer) > 0.3:
+	if not drifting and inp.drift and grounded and wall_drift_cd <= 0.0 and speed >= float(P["drift_min"]) and absf(inp.steer) > float(P["drift_enter_steer"]):
 		drifting = true
 		drift_dir = signf(inp.steer)
 		drift_t = 0.0
@@ -352,6 +600,7 @@ func simulate(inp: RaceInput, dt: float, go: bool) -> void:
 	wall_cd = maxf(0.0, wall_cd - dt)
 	wall_drift_cd = maxf(0.0, wall_drift_cd - dt)
 	wall_drive_t = maxf(0.0, wall_drive_t - dt)
+	wall_bounce_t = maxf(0.0, wall_bounce_t - dt)
 	wall_push = (wall_push * exp(-float(P["wall_recoil_decay"]) * dt)).move_toward(Vector3.ZERO, float(P["wall_recoil_drag"]) * dt)
 	wall_yaw *= exp(-float(P["wall_yaw_decay"]) * dt)
 	double_hop_cd = maxf(0.0, double_hop_cd - dt)
@@ -362,11 +611,19 @@ func simulate(inp: RaceInput, dt: float, go: bool) -> void:
 	pad_boost_t = maxf(0.0, pad_boost_t - dt)
 	item_boost_t = maxf(0.0, item_boost_t - dt)
 	overclock_t = maxf(0.0, overclock_t - dt)
-	if combo_t > 0.0:
-		combo_t -= dt
-		if combo_t <= 0.0 and combo > 0:
-			combo = 0
-			ev("combo", 0)
+	air_reward_cd = maxf(0.0, air_reward_cd - dt)
+	if fl and combo_t > 0.0:
+		combo_t = maxf(0.0, combo_t - dt)
+		if combo_t <= 0.0:
+			_combo_finish()
+			clear_combo()
+	if go and (race == null or race.authority):
+		var before := style.rank
+		style.recover(dt, fl and not is_on_wall() and spin_t <= 0.0 and not has_meta("fell"))
+		style.tick(dt, RaceStyleData.FREEZE_IN_AIR and (trick_t > 0.0 or (not fl and (ramp_air or air_qualified()))))
+		_style_sync_in -= dt
+		if race != null and race.net != null and (style.rank != before or (_style_sync_in <= 0.0 and style.pts != _style_sync_pts)):
+			_style_confirm("", "")
 	for k in slows.keys():
 		slows[k][1] = float(slows[k][1]) - dt
 		if float(slows[k][1]) <= 0.0:
@@ -425,6 +682,10 @@ func simulate(inp: RaceInput, dt: float, go: bool) -> void:
 	var engine_mul: float = wx.mod("accel") if wx != null else 1.0
 	if overclock_t > 0.0:
 		engine_mul *= float(RaceData.ITEMS["overclock"]["acc"])
+	# бафы STYLE RANK: тяга мотора и ускорителей (предел скорости не трогаем)
+	var style_k := style.accel_mul()
+	engine_mul *= style_k
+	boost_accel *= style_k
 	pushing_drive = inp.throttle > 0.1 or inp.brake > 0.1
 	var pad_push := _drive(inp, dt, vlim, base_lim, engine_mul, wx.mod("brake") if wx != null else 1.0, road_grip, boost_accel)
 	brake_vis = inp.brake > 0.05 and speed > 2.0
@@ -445,17 +706,20 @@ func simulate(inp: RaceInput, dt: float, go: bool) -> void:
 	if wx != null and wx.wind != Vector3.ZERO and fl and go:          # до старта ветер не двигает
 		var side := fwd().cross(Vector3.UP)
 		hv += side * (wx.wind as Vector3).dot(side) * 0.22          # порыв сбоку сносит
-	if trick_t > 0.0:
-		trick_t = maxf(0.0, trick_t - dt)
+	if not fl:
+		_trick_step(inp.trick if go and not spinning else 0, dt)
 	# прыжок, склон, полёт
 	if fl:
 		if pop_v > 0.0:
 			velocity = Vector3(hv.x, pop_v, hv.z)      # подбросило снизу (пар теплотрассы)
 			pop_v = 0.0
 			ramp_air = true
+			register_air_source(air_src if not air_src.is_empty() else "steam")
 		elif inp.jump and go and spin_t <= 0.0:
 			velocity = Vector3(hv.x, float(P["hop"]), hv.z)
 			ramp_air = get_floor_normal().y < 0.9999 and _ramp_here()
+			if ramp_air:
+				register_air_source("ramp")
 			hop_hold_elapsed = 0.0 if inp.jump_held else -1.0
 			ev("jump", 0)
 		else:
@@ -473,6 +737,7 @@ func simulate(inp: RaceInput, dt: float, go: bool) -> void:
 		velocity.y += 3.2
 		hop_hold_elapsed = -1.0
 		ramp_air = true
+		register_air_source("ramp")
 		ev("ramp", 0)
 	_resolve_wall_contacts(Vector3(hv.x, 0.0, hv.z), from)
 	# приземление
@@ -482,20 +747,12 @@ func simulate(inp: RaceInput, dt: float, go: bool) -> void:
 			@warning_ignore("narrowing_conversion")
 			ev("land", air_t)
 			vis.squash = clampf(air_t * 1.6, 0.4, 1.4)
-		if trick_n > 0:
-			if trick_t > 0.1:
-				speed *= float(P["trick_fail"])          # не докрутил — шлёпнулся
-				combo = 0
-				combo_t = 0.0
-				ev("trick_fail", trick_n)
-			else:
-				var mul := combo_add(100 * trick_n)
-				boost_t = maxf(boost_t, float(P["trick_boost"]) * float(mini(trick_n, 3)))
-				gain_turbo(float(P["trick_turbo"]) * float(trick_n) * mul)
-				ev("trick_land", trick_n)
-			trick_n = 0
-			trick_t = 0.0
+		if not was_floor or trick_n > 0 or trick_t > 0.0:
+			_finish_air(vy_before, off_road)
+		else:
+			air_invalid = false
 		ramp_air = false
+		air_src = ""
 		hop_hold_elapsed = -1.0
 		double_hop_used = false
 		air_t = 0.0
@@ -508,13 +765,8 @@ func _air_vertical(inp: RaceInput, dt: float, can_jump: bool) -> float:
 	var P := RaceData.PHYS
 	var vy := velocity.y - float(P["gravity"]) * dt
 	if can_jump and inp.jump:
-		# Один воздушный ввод может запустить и трюк, и толчок. Боты запрашивают только трюк.
-		if ramp_air and trick_t <= 0.0:
-			trick_t = float(P["trick_t"])
-			trick_n += 1
-			trick_dir = signf(inp.steer) if absf(inp.steer) > 0.3 else (1.0 if trick_n % 2 == 1 else -1.0)
-			ev("trick", trick_n)
-		if kind != "bot" and not double_hop_used and double_hop_cd <= 0.0:
+
+		if not double_hop_used and double_hop_cd <= 0.0:          # у ботов — те же правила (раньше им было нельзя)
 			double_hop_used = true
 			double_hop_cd = float(P["double_hop_cooldown"])
 			hop_hold_elapsed = -1.0
@@ -553,6 +805,7 @@ func _resolve_wall_contacts(incoming: Vector3, from: Vector3) -> void:
 	var drive := vdir * speed
 	var impact := 0.0
 	var spin_impulse := 0.0
+	var bounced := 0.0
 	var center := from + up_direction * float(P["radius"]) - fwd() * float(P["wall_com_offset"])
 	for i in get_slide_collision_count():
 		var contact := get_slide_collision(i)
@@ -564,23 +817,33 @@ func _resolve_wall_contacts(incoming: Vector3, from: Vector3) -> void:
 				continue
 			normal = Vector3(normal.x, 0.0, normal.z).normalized()
 			contact_normals.append(normal)
-			var closing := -motion.dot(normal)
+			# движущееся тело (машина события) — сближение считается относительно него; у стен move_v нет
+			var body := contact.get_collider(j)
+			var mv: Vector3 = body.get_meta("move_v", Vector3.ZERO) if body != null else Vector3.ZERO
+			var mvn := mv.dot(normal)
+			var closing := -motion.dot(normal) + mvn
 			if closing <= 0.0:
 				continue
 			var alignment := clampf(closing / motion.length(), 0.0, 1.0)
 			var strength := clampf(closing / float(P["wall_full_impact_speed"]), 0.0, 1.0)
 			var keep := clampf(1.0 - float(P["wall_friction"]) * alignment * strength, 0.0, 1.0)
 			var rebound := rebound_speed(closing, alignment)
-			var after := motion.slide(normal) * keep + normal * rebound
+			if wall_bounce_t > 0.0 and closing < wall_bounce_v + float(P["wall_rebound_repeat"]):
+				rebound = 0.0                       # тот же контакт: импульс уже был — только скольжение
+			bounced = maxf(bounced, rebound)
+			var after := motion.slide(normal) * keep + normal * (rebound + mvn)
 			var arm := contact.get_position(j) - center
 			arm.y = 0.0
 			spin_impulse += arm.limit_length(float(P["radius"])).cross(after - motion).y
 			motion = after
 			# Отскок хранится отдельно от тяги. Газ не поглощает этот импульс.
-			drive = drive.slide(normal) * keep
+			drive = drive.slide(normal) * keep + normal * minf(mvn, 0.0)      # в корму уезжающей машины: дальше едет с её скоростью
 			side_v = side_v.slide(normal) * keep
-			wall_push = wall_push.slide(normal) * keep + normal * rebound
+			wall_push = wall_push.slide(normal) * keep + normal * (rebound + maxf(mvn, 0.0))   # машина наезжает — толкает
 			impact = maxf(impact, closing)
+	if bounced > 0.5:
+		wall_bounce_t = float(P["wall_rebound_cd"])
+		wall_bounce_v = impact
 	if impact <= 0.0:
 		return
 
@@ -596,14 +859,17 @@ func _resolve_wall_contacts(incoming: Vector3, from: Vector3) -> void:
 	if wall_cd <= 0.0 and impact >= float(P["wall_feedback_min_speed"]):
 		wall_cd = 0.25
 		ev("wall", clampf(impact / float(P["wall_full_impact_speed"]), 0.0, 1.0))
+		if impact < float(RaceData.AIR.hard_hit):
+			style_lose("light_hit", RaceStyleData.LIGHT_HIT_K * clampf(impact / float(RaceData.AIR.hard_hit), 0.2, 1.0))
 
-static func rebound_speed(closing: float, alignment: float) -> float:
+static func rebound_speed(closing: float, alignment: float, rider := false) -> float:
 	var p := RaceData.PHYS
-	var solid := smoothstep(float(p.wall_rebound_min_speed), float(p.wall_rebound_full), closing)
+	# гонщик о гонщика — свои пороги: корпуса мягче стены, но и лёгкий толчок ощутим
+	var solid := smoothstep(float(p.bump_rebound_min), float(p.bump_rebound_full), closing) if rider else smoothstep(float(p.wall_rebound_min_speed), float(p.wall_rebound_full), closing)
 	var grazing := float(p.wall_rebound_alignment)
 	# Мягкое насыщение сохраняет разницу между ударами на гоночной скорости.
-	var cap := float(p.wall_rebound_max_speed)
-	var speed_out := cap * (1.0 - exp(-closing * float(p.wall_restitution) / cap))
+	var cap := float(p.bump_rebound_max) if rider else float(p.wall_rebound_max_speed)
+	var speed_out := cap * (1.0 - exp(-closing * float(p.bump_restitution if rider else p.wall_restitution) / cap))
 	return speed_out * solid * smoothstep(grazing, grazing * 2.0, alignment)
 
 static func _clears_contacts(v: Vector3, normals: PackedVector3Array) -> bool:
@@ -633,6 +899,10 @@ func _set_contact_drive(drive: Vector3) -> void:
 
 func _absorb_impact(impact: float, spin_impulse: float) -> void:
 	var P := RaceData.PHYS
+	if impact >= float(RaceData.AIR.hard_hit):
+		clear_combo()
+		air_invalid = true
+		style_lose("hard_hit")
 	var yaw_limit := float(P["wall_yaw_max"])
 	wall_yaw = clampf(wall_yaw + spin_impulse * float(P["wall_yaw_gain"]), -yaw_limit, yaw_limit)
 	var drive_cut := smoothstep(float(P["wall_rebound_min_speed"]), float(P["wall_control_full"]), impact)
@@ -660,13 +930,13 @@ func rider_contact(normal: Vector3, incoming: Vector3, after: Vector3, rebound: 
 func _end_drift(still_held: bool, reward := true) -> void:
 	var P := RaceData.PHYS
 	if reward and drift_lvl > 0:
-		var mul := combo_add(40 * drift_lvl)
+		course_action("drift", 40 * drift_lvl, false, float(drift_lvl))
 		var duration := float(P["drift_boost"][drift_lvl - 1])
 		boost_t = maxf(boost_t, duration)
 		if duration >= drift_boost_t:
 			drift_boost_t = duration
 			drift_boost_level = drift_lvl
-		gain_turbo(float(P["drift_turbo"][drift_lvl - 1]) * mul)
+		gain_turbo(float(P["drift_turbo"][drift_lvl - 1]))
 		ev("drift_boost", drift_lvl)
 	drifting = false
 	drift_lvl = 0
@@ -684,6 +954,9 @@ func spin_out(t: float, src: String) -> bool:
 	spin_dir = -1.0 if randf() < 0.5 else 1.0
 	if drifting:
 		_end_drift(false)
+	clear_combo()
+	air_invalid = true
+	style_lose("spin", RaceStyleData.ITEM_HIT_K)
 	ev("spin", src)
 	return true
 
@@ -693,6 +966,10 @@ func hit_by(src: String) -> bool:
 		shield_t = 0.0
 		ev("blocked", src)
 		return false
+	if src != "trash":
+		clear_combo()
+		air_invalid = true
+		style_lose("item", RaceStyleData.ITEM_HIT_K)
 	return true
 
 # ---------------- вид ----------------
@@ -768,6 +1045,11 @@ func set_snapshot_xf(pos: Vector3, h: float) -> void:
 	heading = h
 	cur_xf = _vis_xf()
 
+func play_jump_pose(kind: String) -> void:
+	jump_style = kind
+	jump_visual_time = 0.0
+	jump_visual_side = clampf(steer_vis,-1.0,1.0)
+
 func _process(dt: float) -> void:
 	if vis == null:
 		return
@@ -788,13 +1070,35 @@ func _process(dt: float) -> void:
 		want_lean = -drift_dir * 0.32
 	lean = lerpf(lean, want_lean, 1.0 - exp(-8.0 * dt))
 	var air := air_t > 0.08
-	# трюк: полный оборот за время трюка — нечётный трюк прыжка волчком, чётный — сальто через нос
-	var trick_len := float(RaceData.PHYS["trick_t"])
-	trick_spin = (1.0 - trick_t / trick_len) * TAU * trick_dir if trick_t > 0.0 else 0.0
-	var flip := trick_n % 2 == 0 and trick_t > 0.0
-	var spin_y := trick_t > 0.0 and not flip
-	pivot.rotation = Vector3(absf(trick_spin) if flip else lerpf(pivot.rotation.x if absf(pivot.rotation.x) < 1.0 else 0.0, -0.16 if air else (0.05 if boosting() else 0.0), 1.0 - exp(-8.0 * dt)),
-		trick_spin if spin_y else lerp_angle(pivot.rotation.y, 0.0, 1.0 - exp(-7.0 * dt)), lean)
+	pivot.position.y = 0.0
+	pivot_pitch = lerpf(pivot_pitch, -0.16 if air else (0.05 if boosting() else 0.0), 1.0 - exp(-8.0 * dt))
+	pivot.rotation = Vector3(pivot_pitch, 0.0, lean)
+	var showing_trick := trick_visual_t > 0.0
+	_trick_visual(dt, showing_trick)
+	jump_visual_time += dt
+	# Add a short pose envelope after the physics and camera transforms.
+	var envelope := sin(PI*clampf(jump_visual_time/0.55,0.0,1.0))
+	if not showing_trick and jump_style=="land":
+		pivot.position.y = -0.07*sin(PI*clampf(jump_visual_time/0.24,0.0,1.0))
+	elif not showing_trick and jump_visual_time<0.55:
+		var style_pitch := 0.0
+		var style_roll := 0.0
+		match jump_style:
+			"jump":
+				style_pitch = -0.11
+				style_roll = -jump_visual_side*0.15
+			"jump_lift":
+				style_pitch = -0.24
+				style_roll = -jump_visual_side*0.23
+			"double_jump":
+				style_pitch = 0.28
+				style_roll = -jump_visual_side*0.36
+			"ramp":
+				style_pitch = -0.23*cos(jump_visual_time*4.3)
+				style_roll = -jump_visual_side*0.28
+		# Compose the rotation locally, so the existing pose smoothing never feeds
+		# this additive pose back into the next frame.
+		pivot.basis *= Basis.from_euler(Vector3(style_pitch*envelope,0,style_roll*envelope))
 	vis.power = 0.35 + 0.65 * clampf(absf(speed) / 20.0, 0.0, 1.0)
 	_item_vis(dt)
 	var clip := "RideSit"
@@ -808,7 +1112,11 @@ func _process(dt: float) -> void:
 		clip = "RideBoost"
 	elif brake_vis:
 		clip = "RideBrake"
-	if clip == "RideJump":
+	if showing_trick:
+		var air_clip := vis.trick_clip(trick_visual_mode)
+		if vis.rig.cur != air_clip:
+			vis.rig.play_for(air_clip, float(RaceData.AIR.duration[trick_visual_mode]), 0.045)
+	elif clip == "RideJump":
 		if vis.rig.cur != "RideJump":
 			vis.rig.play_for("RideJump", 0.75, 0.06)
 	else:
@@ -822,3 +1130,104 @@ func _process(dt: float) -> void:
 		engine.volume_db = lerpf(engine.volume_db, (-16.0 if kind == "local" else -22.0) + 8.0 * k, 0.1)
 	elif engine != null and engine.playing:
 		engine.stop()
+
+## Профиль вращения трюка: x — доля оборота 0..1, y — угловая скорость (оборотов на всю длительность).
+## Скорость нарастает за долю a, держится, к концу спадает за долю b до остатка e (остаток гасит «довращение»).
+static func spin_profile(u: float, prof: Array) -> Vector2:
+	var a := float(prof[0])
+	var b := float(prof[1])
+	var e := float(prof[2])
+	var vmax := 1.0 / (1.0 - a * 0.5 - b * (1.0 - e) * 0.5)
+	u = clampf(u, 0.0, 1.0)
+	if u < a:
+		return Vector2(vmax * u * u / (2.0 * a), vmax * u / a)
+	var x := vmax * a * 0.5
+	if u < 1.0 - b:
+		return Vector2(x + vmax * (u - a), vmax)
+	x += vmax * (1.0 - a - b)
+	var w := u - (1.0 - b)
+	return Vector2(minf(1.0, x + vmax * (w - (1.0 - e) * w * w / (2.0 * b))), vmax * (1.0 - (1.0 - e) * w / b))
+
+## ось вращения вида трюка (оси корпуса: 1 — вокруг вертикали, 2/3 — бочки, 4/5 — сальто)
+static func spin_axis(mode: int) -> Vector3:
+	match mode:
+		1: return Vector3.UP
+		2: return Vector3(0, 0, -1)
+		3: return Vector3(0, 0, 1)
+		4: return Vector3(1, 0, 0)
+		5: return Vector3(-1, 0, 0)
+	return Vector3.ZERO
+
+## Вид трюка (коллизия не вращается — только pivot и гонщик): угол по профилю раскрутки, инерция тела
+## (vis.lag/tuck), камера (trick_cam), «довращение» после докрученного и рывок доворота после недокрученного.
+func _trick_visual(dt: float, showing: bool) -> void:
+	var A := RaceData.AIR
+	var lag_want := Vector3.ZERO
+	var tuck_want := 0.0
+	var cam := Vector3.ZERO
+	var rot := Vector3.ZERO           # поворот корпуса (оси pivot)
+	var mode := trick_visual_mode
+	if showing and mode > 0:
+		var dur := maxf(0.05, trick_visual_dur)
+		var u := 1.0 - trick_visual_t / dur
+		var prof: Array = A.spin_prof[mode]
+		var sp := spin_profile(u, prof)
+		trick_ang = sp.x * TAU
+		trick_ang_v = sp.y * TAU / dur
+		var ax := spin_axis(mode)
+		rot = ax * trick_ang
+		if mode == 1:
+			rot += Vector3(-0.19 * sin(PI * sp.x), 0.0, 0.44 * sin(PI * sp.x))
+		# раскрутка — тело отстаёт; ровное вращение — чуть отстаёт; торможение — уходит вперёд по вращению
+		var a := float(prof[0])
+		var b := float(prof[1])
+		var phase := -1.0 if u < a else (-0.35 if u < 1.0 - b else 0.8)
+		lag_want = ax * phase * float(A.spin_lag[mode])
+		tuck_want = float(A.spin_tuck[mode]) * sin(PI * clampf(u, 0.0, 1.0))
+		var env := sin(PI * clampf(u, 0.0, 1.0))
+		var C: Array = A.cam_trick
+		cam = Vector3(-ax.x * float(C[0]) * env, float(C[2]) * env, ax.z * float(C[1]) * env)
+		trick_visual_t = maxf(0.0, trick_visual_t - dt)
+		if trick_visual_t <= 0.0:
+			trick_settle_t = 0.0             # докрутил: остаток вращения гасит пружина
+			trick_settle_mode = mode
+	elif trick_settle_t >= 0.0:
+		# «довращение»: x(t) = v/ωd · e^(−ζωt) · sin(ωd t) — корпус чуть проскакивает и возвращается
+		var S: Array = A.spin_settle
+		var w := float(S[0])
+		var z := float(S[1])
+		var wd := w * sqrt(1.0 - z * z)
+		var v0 := trick_ang_v
+		v0 = minf(v0, 9.0)
+		var x := v0 / wd * exp(-z * w * trick_settle_t) * sin(wd * trick_settle_t)
+		var ax := spin_axis(trick_settle_mode)
+		rot = ax * x
+		lag_want = ax * 0.6 * float(A.spin_lag[trick_settle_mode]) * exp(-6.0 * trick_settle_t)
+		trick_settle_t += dt
+		if trick_settle_t > 0.6:
+			trick_settle_t = -1.0
+	elif trick_snap_t >= 0.0:
+		# недокрутил: корпус рывком доворачивается к ровному положению (тело по инерции кидает дальше)
+		var ft := float(A.spin_fail_t)
+		var k := clampf(trick_snap_t / ft, 0.0, 1.0)
+		var ang := trick_snap_ang * (1.0 - (1.0 - pow(1.0 - k, 3.0)))
+		var ax := spin_axis(trick_snap_mode)
+		rot = ax * ang
+		lag_want = ax * signf(trick_snap_ang) * 0.35 * (1.0 - k)
+		trick_snap_t += dt
+		if trick_snap_t > ft:
+			trick_snap_t = -1.0
+	if rot.length_squared() > 0.0:
+		pivot.basis *= Basis.from_euler(rot)
+		var center_of_model := vis.trick_center()
+		pivot.position = center_of_model - pivot.basis * center_of_model
+	# отдача посадки (land_kick ставит race_rider.settle_air_landing): кивок камеры и приседание тела
+	if land_kick > 0.0:
+		var L: Array = A.cam_land
+		var lk := land_kick
+		cam.x -= float(L[0]) * lk * sin(PI * clampf(1.0 - lk, 0.0, 1.0) + PI * 0.5)
+		land_kick = maxf(0.0, land_kick - dt / maxf(0.05, float(L[1])))
+	vis.recoil = land_kick
+	vis.lag = vis.lag.lerp(lag_want, 1.0 - exp(-16.0 * dt))
+	vis.tuck = lerpf(vis.tuck, tuck_want, 1.0 - exp(-12.0 * dt))
+	trick_cam = trick_cam.lerp(cam, 1.0 - exp(-10.0 * dt))

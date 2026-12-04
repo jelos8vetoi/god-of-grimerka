@@ -1,0 +1,1815 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-02T14:12:36Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 17200496,
+  "bounds": {
+    "minlat": 56.5244860,
+    "minlon": 85.0857664,
+    "maxlat": 56.5246527,
+    "maxlon": 85.0871294
+  },
+  "geometry": [
+    { "lat": 56.5246527, "lon": 85.0871294 },
+    { "lat": 56.5245400, "lon": 85.0865873 },
+    { "lat": 56.5244977, "lon": 85.0863697 },
+    { "lat": 56.5244866, "lon": 85.0861505 },
+    { "lat": 56.5244860, "lon": 85.0859733 },
+    { "lat": 56.5245095, "lon": 85.0857664 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "oneway": "yes",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 17634658,
+  "bounds": {
+    "minlat": 56.5164094,
+    "minlon": 85.0585829,
+    "maxlat": 56.5173219,
+    "maxlon": 85.0635270
+  },
+  "geometry": [
+    { "lat": 56.5164094, "lon": 85.0585829 },
+    { "lat": 56.5167400, "lon": 85.0598586 },
+    { "lat": 56.5169214, "lon": 85.0606448 },
+    { "lat": 56.5169980, "lon": 85.0610178 },
+    { "lat": 56.5170633, "lon": 85.0614144 },
+    { "lat": 56.5170909, "lon": 85.0616299 },
+    { "lat": 56.5171666, "lon": 85.0622205 },
+    { "lat": 56.5172269, "lon": 85.0627388 },
+    { "lat": 56.5173016, "lon": 85.0633681 },
+    { "lat": 56.5173219, "lon": 85.0635270 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "oneway": "yes",
+    "smoothness": "intermediate",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "left|left|through"
+  }
+},
+{
+  "type": "way",
+  "id": 23544674,
+  "bounds": {
+    "minlat": 56.5086083,
+    "minlon": 85.0283057,
+    "maxlat": 56.5087212,
+    "maxlon": 85.0290586
+  },
+  "geometry": [
+    { "lat": 56.5087182, "lon": 85.0290586 },
+    { "lat": 56.5087195, "lon": 85.0289627 },
+    { "lat": 56.5087212, "lon": 85.0288363 },
+    { "lat": 56.5086988, "lon": 85.0286689 },
+    { "lat": 56.5086083, "lon": 85.0283057 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 23544701,
+  "bounds": {
+    "minlat": 56.5080155,
+    "minlon": 85.0276557,
+    "maxlat": 56.5083689,
+    "maxlon": 85.0278854
+  },
+  "geometry": [
+    { "lat": 56.5083689, "lon": 85.0276951 },
+    { "lat": 56.5082625, "lon": 85.0276557 },
+    { "lat": 56.5081719, "lon": 85.0276817 },
+    { "lat": 56.5080900, "lon": 85.0277515 },
+    { "lat": 56.5080155, "lon": 85.0278854 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 23544723,
+  "bounds": {
+    "minlat": 56.5116490,
+    "minlon": 85.0397502,
+    "maxlat": 56.5116757,
+    "maxlon": 85.0401917
+  },
+  "geometry": [
+    { "lat": 56.5116757, "lon": 85.0401917 },
+    { "lat": 56.5116562, "lon": 85.0400798 },
+    { "lat": 56.5116490, "lon": 85.0399710 },
+    { "lat": 56.5116715, "lon": 85.0397502 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 26446975,
+  "bounds": {
+    "minlat": 56.5180049,
+    "minlon": 85.0633949,
+    "maxlat": 56.5181909,
+    "maxlon": 85.0640524
+  },
+  "geometry": [
+    { "lat": 56.5181909, "lon": 85.0640524 },
+    { "lat": 56.5180049, "lon": 85.0633949 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 26450138,
+  "bounds": {
+    "minlat": 56.5181909,
+    "minlon": 85.0640524,
+    "maxlat": 56.5198214,
+    "maxlon": 85.0700372
+  },
+  "geometry": [
+    { "lat": 56.5181909, "lon": 85.0640524 },
+    { "lat": 56.5183046, "lon": 85.0644699 },
+    { "lat": 56.5184373, "lon": 85.0649301 },
+    { "lat": 56.5185139, "lon": 85.0652390 },
+    { "lat": 56.5187144, "lon": 85.0659746 },
+    { "lat": 56.5189116, "lon": 85.0666983 },
+    { "lat": 56.5189991, "lon": 85.0670194 },
+    { "lat": 56.5190677, "lon": 85.0672711 },
+    { "lat": 56.5193486, "lon": 85.0683021 },
+    { "lat": 56.5194953, "lon": 85.0688407 },
+    { "lat": 56.5195743, "lon": 85.0691280 },
+    { "lat": 56.5195994, "lon": 85.0692170 },
+    { "lat": 56.5196226, "lon": 85.0693027 },
+    { "lat": 56.5197455, "lon": 85.0697568 },
+    { "lat": 56.5198214, "lon": 85.0700372 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "ref": "69К-1",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 34048779,
+  "bounds": {
+    "minlat": 56.5275477,
+    "minlon": 85.0977395,
+    "maxlat": 56.5294297,
+    "maxlon": 85.1045181
+  },
+  "geometry": [
+    { "lat": 56.5275477, "lon": 85.0977395 },
+    { "lat": 56.5278428, "lon": 85.0988409 },
+    { "lat": 56.5284505, "lon": 85.1010905 },
+    { "lat": 56.5286378, "lon": 85.1017722 },
+    { "lat": 56.5287302, "lon": 85.1021083 },
+    { "lat": 56.5287957, "lon": 85.1023467 },
+    { "lat": 56.5290157, "lon": 85.1031476 },
+    { "lat": 56.5294297, "lon": 85.1045181 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "lanes": "2",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "oneway": "no",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 34048780,
+  "bounds": {
+    "minlat": 56.5208230,
+    "minlon": 85.0736114,
+    "maxlat": 56.5219093,
+    "maxlon": 85.0774220
+  },
+  "geometry": [
+    { "lat": 56.5208230, "lon": 85.0736114 },
+    { "lat": 56.5208596, "lon": 85.0737396 },
+    { "lat": 56.5210540, "lon": 85.0744216 },
+    { "lat": 56.5219093, "lon": 85.0774220 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 34925751,
+  "bounds": {
+    "minlat": 56.5136341,
+    "minlon": 85.0473424,
+    "maxlat": 56.5166429,
+    "maxlon": 85.0583291
+  },
+  "geometry": [
+    { "lat": 56.5166429, "lon": 85.0583291 },
+    { "lat": 56.5153619, "lon": 85.0536514 },
+    { "lat": 56.5152295, "lon": 85.0531678 },
+    { "lat": 56.5150714, "lon": 85.0525906 },
+    { "lat": 56.5148490, "lon": 85.0517785 },
+    { "lat": 56.5146502, "lon": 85.0510527 },
+    { "lat": 56.5141008, "lon": 85.0490464 },
+    { "lat": 56.5137108, "lon": 85.0476225 },
+    { "lat": 56.5136341, "lon": 85.0473424 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 52153447,
+  "bounds": {
+    "minlat": 56.5177593,
+    "minlon": 85.0638755,
+    "maxlat": 56.5181909,
+    "maxlon": 85.0640524
+  },
+  "geometry": [
+    { "lat": 56.5177593, "lon": 85.0639147 },
+    { "lat": 56.5178965, "lon": 85.0638796 },
+    { "lat": 56.5179772, "lon": 85.0638755 },
+    { "lat": 56.5180688, "lon": 85.0639159 },
+    { "lat": 56.5181909, "lon": 85.0640524 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "1",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 70364278,
+  "bounds": {
+    "minlat": 56.5009828,
+    "minlon": 85.0005926,
+    "maxlat": 56.5020550,
+    "maxlon": 85.0048155
+  },
+  "geometry": [
+    { "lat": 56.5020550, "lon": 85.0048155 },
+    { "lat": 56.5018598, "lon": 85.0041137 },
+    { "lat": 56.5015960, "lon": 85.0031654 },
+    { "lat": 56.5014311, "lon": 85.0024948 },
+    { "lat": 56.5009828, "lon": 85.0005926 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "oneway": "yes",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "through|through|through;right"
+  }
+},
+{
+  "type": "way",
+  "id": 104146181,
+  "bounds": {
+    "minlat": 56.5173219,
+    "minlon": 85.0635270,
+    "maxlat": 56.5176218,
+    "maxlon": 85.0639728
+  },
+  "geometry": [
+    { "lat": 56.5173219, "lon": 85.0635270 },
+    { "lat": 56.5173646, "lon": 85.0637024 },
+    { "lat": 56.5174212, "lon": 85.0638174 },
+    { "lat": 56.5174926, "lon": 85.0639015 },
+    { "lat": 56.5176218, "lon": 85.0639728 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "oneway": "yes",
+    "smoothness": "intermediate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 104370275,
+  "bounds": {
+    "minlat": 56.5170878,
+    "minlon": 85.0599995,
+    "maxlat": 56.5180049,
+    "maxlon": 85.0633949
+  },
+  "geometry": [
+    { "lat": 56.5180049, "lon": 85.0633949 },
+    { "lat": 56.5177598, "lon": 85.0625533 },
+    { "lat": 56.5177153, "lon": 85.0623865 },
+    { "lat": 56.5175611, "lon": 85.0618024 },
+    { "lat": 56.5174718, "lon": 85.0614541 },
+    { "lat": 56.5174391, "lon": 85.0613303 },
+    { "lat": 56.5170878, "lon": 85.0599995 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 104370276,
+  "bounds": {
+    "minlat": 56.5176218,
+    "minlon": 85.0639147,
+    "maxlat": 56.5177593,
+    "maxlon": 85.0639728
+  },
+  "geometry": [
+    { "lat": 56.5176218, "lon": 85.0639728 },
+    { "lat": 56.5177593, "lon": 85.0639147 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "oneway": "yes",
+    "smoothness": "intermediate",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 104371945,
+  "bounds": {
+    "minlat": 56.5168253,
+    "minlon": 85.0590532,
+    "maxlat": 56.5170878,
+    "maxlon": 85.0599995
+  },
+  "geometry": [
+    { "lat": 56.5170878, "lon": 85.0599995 },
+    { "lat": 56.5168253, "lon": 85.0590532 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 104371970,
+  "bounds": {
+    "minlat": 56.5079608,
+    "minlon": 85.0278854,
+    "maxlat": 56.5080975,
+    "maxlon": 85.0287963
+  },
+  "geometry": [
+    { "lat": 56.5080155, "lon": 85.0278854 },
+    { "lat": 56.5080048, "lon": 85.0279146 },
+    { "lat": 56.5079790, "lon": 85.0280068 },
+    { "lat": 56.5079633, "lon": 85.0280951 },
+    { "lat": 56.5079608, "lon": 85.0282015 },
+    { "lat": 56.5079637, "lon": 85.0282828 },
+    { "lat": 56.5079936, "lon": 85.0284283 },
+    { "lat": 56.5080975, "lon": 85.0287963 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "through|through;right|right"
+  }
+},
+{
+  "type": "way",
+  "id": 144016589,
+  "bounds": {
+    "minlat": 56.5166429,
+    "minlon": 85.0583291,
+    "maxlat": 56.5168253,
+    "maxlon": 85.0590532
+  },
+  "geometry": [
+    { "lat": 56.5168253, "lon": 85.0590532 },
+    { "lat": 56.5166429, "lon": 85.0583291 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 144337489,
+  "bounds": {
+    "minlat": 56.5113629,
+    "minlon": 85.0399691,
+    "maxlat": 56.5115846,
+    "maxlon": 85.0402665
+  },
+  "geometry": [
+    { "lat": 56.5113629, "lon": 85.0399691 },
+    { "lat": 56.5115084, "lon": 85.0401039 },
+    { "lat": 56.5115658, "lon": 85.0402016 },
+    { "lat": 56.5115846, "lon": 85.0402665 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 149738181,
+  "bounds": {
+    "minlat": 56.5241477,
+    "minlon": 85.0861632,
+    "maxlat": 56.5246527,
+    "maxlon": 85.0871294
+  },
+  "geometry": [
+    { "lat": 56.5241477, "lon": 85.0861632 },
+    { "lat": 56.5242232, "lon": 85.0862398 },
+    { "lat": 56.5242932, "lon": 85.0863205 },
+    { "lat": 56.5243225, "lon": 85.0863634 },
+    { "lat": 56.5243494, "lon": 85.0864026 },
+    { "lat": 56.5244383, "lon": 85.0865769 },
+    { "lat": 56.5246527, "lon": 85.0871294 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "oneway": "yes",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 149738182,
+  "bounds": {
+    "minlat": 56.5246527,
+    "minlon": 85.0871294,
+    "maxlat": 56.5275477,
+    "maxlon": 85.0977395
+  },
+  "geometry": [
+    { "lat": 56.5246527, "lon": 85.0871294 },
+    { "lat": 56.5249601, "lon": 85.0882221 },
+    { "lat": 56.5258793, "lon": 85.0915684 },
+    { "lat": 56.5261804, "lon": 85.0926646 },
+    { "lat": 56.5263428, "lon": 85.0932696 },
+    { "lat": 56.5270017, "lon": 85.0957239 },
+    { "lat": 56.5271028, "lon": 85.0961003 },
+    { "lat": 56.5273450, "lon": 85.0970025 },
+    { "lat": 56.5275477, "lon": 85.0977395 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "lanes": "4",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 149738184,
+  "bounds": {
+    "minlat": 56.5239940,
+    "minlon": 85.0847139,
+    "maxlat": 56.5242381,
+    "maxlon": 85.0849966
+  },
+  "geometry": [
+    { "lat": 56.5242381, "lon": 85.0849966 },
+    { "lat": 56.5241592, "lon": 85.0849410 },
+    { "lat": 56.5240892, "lon": 85.0848667 },
+    { "lat": 56.5239940, "lon": 85.0847139 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "oneway": "yes",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 149738187,
+  "bounds": {
+    "minlat": 56.5239161,
+    "minlon": 85.0845481,
+    "maxlat": 56.5239494,
+    "maxlon": 85.0852980
+  },
+  "geometry": [
+    { "lat": 56.5239178, "lon": 85.0845481 },
+    { "lat": 56.5239373, "lon": 85.0847226 },
+    { "lat": 56.5239471, "lon": 85.0848696 },
+    { "lat": 56.5239494, "lon": 85.0850362 },
+    { "lat": 56.5239161, "lon": 85.0852980 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "oneway": "yes",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 155250895,
+  "bounds": {
+    "minlat": 56.5135435,
+    "minlon": 85.0474226,
+    "maxlat": 56.5157070,
+    "maxlon": 85.0553266
+  },
+  "geometry": [
+    { "lat": 56.5135435, "lon": 85.0474226 },
+    { "lat": 56.5136203, "lon": 85.0477031 },
+    { "lat": 56.5136880, "lon": 85.0479505 },
+    { "lat": 56.5140101, "lon": 85.0491272 },
+    { "lat": 56.5143205, "lon": 85.0502613 },
+    { "lat": 56.5145593, "lon": 85.0511337 },
+    { "lat": 56.5149803, "lon": 85.0526717 },
+    { "lat": 56.5150281, "lon": 85.0528462 },
+    { "lat": 56.5152707, "lon": 85.0537327 },
+    { "lat": 56.5154227, "lon": 85.0542879 },
+    { "lat": 56.5157070, "lon": 85.0553266 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 159944851,
+  "bounds": {
+    "minlat": 56.5113629,
+    "minlon": 85.0397502,
+    "maxlat": 56.5116715,
+    "maxlon": 85.0399760
+  },
+  "geometry": [
+    { "lat": 56.5113629, "lon": 85.0399691 },
+    { "lat": 56.5114287, "lon": 85.0399760 },
+    { "lat": 56.5114939, "lon": 85.0399585 },
+    { "lat": 56.5115558, "lon": 85.0399174 },
+    { "lat": 56.5116118, "lon": 85.0398543 },
+    { "lat": 56.5116715, "lon": 85.0397502 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "junction": "roundabout",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 159944855,
+  "bounds": {
+    "minlat": 56.5106570,
+    "minlon": 85.0363860,
+    "maxlat": 56.5114665,
+    "maxlon": 85.0388140
+  },
+  "geometry": [
+    { "lat": 56.5114665, "lon": 85.0388140 },
+    { "lat": 56.5113746, "lon": 85.0387666 },
+    { "lat": 56.5113013, "lon": 85.0386971 },
+    { "lat": 56.5112224, "lon": 85.0384974 },
+    { "lat": 56.5111040, "lon": 85.0380436 },
+    { "lat": 56.5109941, "lon": 85.0376307 },
+    { "lat": 56.5106570, "lon": 85.0363860 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "overtaking": "no",
+    "smoothness": "intermediate",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 162426361,
+  "bounds": {
+    "minlat": 56.5083312,
+    "minlon": 85.0293310,
+    "maxlat": 56.5109035,
+    "maxlon": 85.0377066
+  },
+  "geometry": [
+    { "lat": 56.5083312, "lon": 85.0293310 },
+    { "lat": 56.5084796, "lon": 85.0293578 },
+    { "lat": 56.5085845, "lon": 85.0293890 },
+    { "lat": 56.5086552, "lon": 85.0294535 },
+    { "lat": 56.5087172, "lon": 85.0295727 },
+    { "lat": 56.5089004, "lon": 85.0302410 },
+    { "lat": 56.5091008, "lon": 85.0309638 },
+    { "lat": 56.5094434, "lon": 85.0322000 },
+    { "lat": 56.5096723, "lon": 85.0330324 },
+    { "lat": 56.5099139, "lon": 85.0339520 },
+    { "lat": 56.5103799, "lon": 85.0357252 },
+    { "lat": 56.5109035, "lon": 85.0377066 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 162426626,
+  "bounds": {
+    "minlat": 56.5087182,
+    "minlon": 85.0290586,
+    "maxlat": 56.5089879,
+    "maxlon": 85.0302171
+  },
+  "geometry": [
+    { "lat": 56.5089879, "lon": 85.0302171 },
+    { "lat": 56.5087943, "lon": 85.0295055 },
+    { "lat": 56.5087552, "lon": 85.0293618 },
+    { "lat": 56.5087384, "lon": 85.0292844 },
+    { "lat": 56.5087244, "lon": 85.0291906 },
+    { "lat": 56.5087182, "lon": 85.0290586 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "overtaking": "no",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 162430167,
+  "bounds": {
+    "minlat": 56.5022576,
+    "minlon": 85.0055774,
+    "maxlat": 56.5023533,
+    "maxlon": 85.0059381
+  },
+  "geometry": [
+    { "lat": 56.5023533, "lon": 85.0059381 },
+    { "lat": 56.5022576, "lon": 85.0055774 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "through|through|right;through"
+  }
+},
+{
+  "type": "way",
+  "id": 162430172,
+  "bounds": {
+    "minlat": 56.5031859,
+    "minlon": 85.0093296,
+    "maxlat": 56.5080709,
+    "maxlon": 85.0278854
+  },
+  "geometry": [
+    { "lat": 56.5031859, "lon": 85.0093296 },
+    { "lat": 56.5032910, "lon": 85.0097142 },
+    { "lat": 56.5037841, "lon": 85.0115489 },
+    { "lat": 56.5038426, "lon": 85.0117644 },
+    { "lat": 56.5039332, "lon": 85.0120968 },
+    { "lat": 56.5040193, "lon": 85.0124127 },
+    { "lat": 56.5042631, "lon": 85.0133066 },
+    { "lat": 56.5043195, "lon": 85.0135133 },
+    { "lat": 56.5047073, "lon": 85.0149329 },
+    { "lat": 56.5052151, "lon": 85.0167721 },
+    { "lat": 56.5056236, "lon": 85.0182549 },
+    { "lat": 56.5056957, "lon": 85.0185187 },
+    { "lat": 56.5057778, "lon": 85.0188274 },
+    { "lat": 56.5061120, "lon": 85.0200831 },
+    { "lat": 56.5063020, "lon": 85.0207862 },
+    { "lat": 56.5064250, "lon": 85.0212452 },
+    { "lat": 56.5068321, "lon": 85.0227412 },
+    { "lat": 56.5069027, "lon": 85.0229891 },
+    { "lat": 56.5072766, "lon": 85.0243691 },
+    { "lat": 56.5077756, "lon": 85.0262067 },
+    { "lat": 56.5079056, "lon": 85.0266853 },
+    { "lat": 56.5080356, "lon": 85.0271639 },
+    { "lat": 56.5080709, "lon": 85.0273461 },
+    { "lat": 56.5080670, "lon": 85.0275434 },
+    { "lat": 56.5080155, "lon": 85.0278854 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 200117938,
+  "bounds": {
+    "minlat": 56.5083689,
+    "minlon": 85.0276951,
+    "maxlat": 56.5086083,
+    "maxlon": 85.0283057
+  },
+  "geometry": [
+    { "lat": 56.5086083, "lon": 85.0283057 },
+    { "lat": 56.5084888, "lon": 85.0278979 },
+    { "lat": 56.5084538, "lon": 85.0278199 },
+    { "lat": 56.5084087, "lon": 85.0277453 },
+    { "lat": 56.5083689, "lon": 85.0276951 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 220620741,
+  "bounds": {
+    "minlat": 56.5089879,
+    "minlon": 85.0302171,
+    "maxlat": 56.5091774,
+    "maxlon": 85.0309070
+  },
+  "geometry": [
+    { "lat": 56.5091774, "lon": 85.0309070 },
+    { "lat": 56.5089879, "lon": 85.0302171 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "overtaking": "no",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 220638159,
+  "bounds": {
+    "minlat": 56.5111336,
+    "minlon": 85.0388067,
+    "maxlat": 56.5114665,
+    "maxlon": 85.0391021
+  },
+  "geometry": [
+    { "lat": 56.5114665, "lon": 85.0388140 },
+    { "lat": 56.5114013, "lon": 85.0388067 },
+    { "lat": 56.5113366, "lon": 85.0388234 },
+    { "lat": 56.5112751, "lon": 85.0388634 },
+    { "lat": 56.5112193, "lon": 85.0389250 },
+    { "lat": 56.5111715, "lon": 85.0390057 },
+    { "lat": 56.5111336, "lon": 85.0391021 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "junction": "roundabout",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 220638160,
+  "bounds": {
+    "minlat": 56.5110918,
+    "minlon": 85.0391021,
+    "maxlat": 56.5113629,
+    "maxlon": 85.0399691
+  },
+  "geometry": [
+    { "lat": 56.5111336, "lon": 85.0391021 },
+    { "lat": 56.5111001, "lon": 85.0392564 },
+    { "lat": 56.5110918, "lon": 85.0394214 },
+    { "lat": 56.5111094, "lon": 85.0395841 },
+    { "lat": 56.5111263, "lon": 85.0396434 },
+    { "lat": 56.5111514, "lon": 85.0397313 },
+    { "lat": 56.5112054, "lon": 85.0398370 },
+    { "lat": 56.5112845, "lon": 85.0399273 },
+    { "lat": 56.5113629, "lon": 85.0399691 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "junction": "roundabout",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 220638161,
+  "bounds": {
+    "minlat": 56.5116715,
+    "minlon": 85.0394565,
+    "maxlat": 56.5117329,
+    "maxlon": 85.0397502
+  },
+  "geometry": [
+    { "lat": 56.5116715, "lon": 85.0397502 },
+    { "lat": 56.5117072, "lon": 85.0396376 },
+    { "lat": 56.5117329, "lon": 85.0394565 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "junction": "roundabout",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "smoothness": "intermediate",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 220639416,
+  "bounds": {
+    "minlat": 56.5114665,
+    "minlon": 85.0388140,
+    "maxlat": 56.5115720,
+    "maxlon": 85.0388809
+  },
+  "geometry": [
+    { "lat": 56.5115720, "lon": 85.0388809 },
+    { "lat": 56.5115209, "lon": 85.0388391 },
+    { "lat": 56.5114665, "lon": 85.0388140 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "junction": "roundabout",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "smoothness": "intermediate",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 220639419,
+  "bounds": {
+    "minlat": 56.5115720,
+    "minlon": 85.0388809,
+    "maxlat": 56.5117343,
+    "maxlon": 85.0394565
+  },
+  "geometry": [
+    { "lat": 56.5117329, "lon": 85.0394565 },
+    { "lat": 56.5117343, "lon": 85.0393147 },
+    { "lat": 56.5117210, "lon": 85.0392089 },
+    { "lat": 56.5116971, "lon": 85.0391093 },
+    { "lat": 56.5116635, "lon": 85.0390195 },
+    { "lat": 56.5116213, "lon": 85.0389425 },
+    { "lat": 56.5115720, "lon": 85.0388809 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "junction": "roundabout",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "smoothness": "intermediate",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 230068289,
+  "bounds": {
+    "minlat": 56.5023533,
+    "minlon": 85.0059381,
+    "maxlat": 56.5032496,
+    "maxlon": 85.0092746
+  },
+  "geometry": [
+    { "lat": 56.5032496, "lon": 85.0092746 },
+    { "lat": 56.5027943, "lon": 85.0075610 },
+    { "lat": 56.5024078, "lon": 85.0061434 },
+    { "lat": 56.5023533, "lon": 85.0059381 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "left;through|through|through"
+  }
+},
+{
+  "type": "way",
+  "id": 236154150,
+  "bounds": {
+    "minlat": 56.5111336,
+    "minlon": 85.0386112,
+    "maxlat": 56.5111652,
+    "maxlon": 85.0391021
+  },
+  "geometry": [
+    { "lat": 56.5111420, "lon": 85.0386112 },
+    { "lat": 56.5111652, "lon": 85.0388169 },
+    { "lat": 56.5111638, "lon": 85.0389559 },
+    { "lat": 56.5111336, "lon": 85.0391021 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 238432347,
+  "bounds": {
+    "minlat": 56.5007646,
+    "minlon": 85.0001142,
+    "maxlat": 56.5013334,
+    "maxlon": 85.0025891
+  },
+  "geometry": [
+    { "lat": 56.5007646, "lon": 85.0001142 },
+    { "lat": 56.5013334, "lon": 85.0025891 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "RU:urban",
+    "maxspeed:conditional": "40 @ 22:00-06:00",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "none|none|through;slight_right"
+  }
+},
+{
+  "type": "way",
+  "id": 238432348,
+  "bounds": {
+    "minlat": 56.5021840,
+    "minlon": 85.0058008,
+    "maxlat": 56.5031859,
+    "maxlon": 85.0093296
+  },
+  "geometry": [
+    { "lat": 56.5021840, "lon": 85.0058008 },
+    { "lat": 56.5022487, "lon": 85.0060380 },
+    { "lat": 56.5023036, "lon": 85.0062394 },
+    { "lat": 56.5025110, "lon": 85.0069657 },
+    { "lat": 56.5031859, "lon": 85.0093296 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "merge_to_right|none|none"
+  }
+},
+{
+  "type": "way",
+  "id": 238432349,
+  "bounds": {
+    "minlat": 56.5013334,
+    "minlon": 85.0025891,
+    "maxlat": 56.5018940,
+    "maxlon": 85.0047369
+  },
+  "geometry": [
+    { "lat": 56.5013334, "lon": 85.0025891 },
+    { "lat": 56.5018940, "lon": 85.0047369 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "4",
+    "lit": "yes",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "left|left;through|through|through"
+  }
+},
+{
+  "type": "way",
+  "id": 239700269,
+  "bounds": {
+    "minlat": 56.5008577,
+    "minlon": 85.0000415,
+    "maxlat": 56.5009828,
+    "maxlon": 85.0005926
+  },
+  "geometry": [
+    { "lat": 56.5009828, "lon": 85.0005926 },
+    { "lat": 56.5008577, "lon": 85.0000415 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "RU:urban",
+    "maxspeed:conditional": "40 @ 22:00-06:00",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 241512446,
+  "bounds": {
+    "minlat": 56.5020550,
+    "minlon": 85.0048155,
+    "maxlat": 56.5022576,
+    "maxlon": 85.0055774
+  },
+  "geometry": [
+    { "lat": 56.5022576, "lon": 85.0055774 },
+    { "lat": 56.5021651, "lon": 85.0052274 },
+    { "lat": 56.5020550, "lon": 85.0048155 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "through;left|through|through"
+  }
+},
+{
+  "type": "way",
+  "id": 241512447,
+  "bounds": {
+    "minlat": 56.5018940,
+    "minlon": 85.0047369,
+    "maxlat": 56.5021840,
+    "maxlon": 85.0058008
+  },
+  "geometry": [
+    { "lat": 56.5018940, "lon": 85.0047369 },
+    { "lat": 56.5019201, "lon": 85.0048364 },
+    { "lat": 56.5020529, "lon": 85.0053193 },
+    { "lat": 56.5021033, "lon": 85.0055004 },
+    { "lat": 56.5021840, "lon": 85.0058008 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes",
+    "turn:lanes": "through|through|through;right"
+  }
+},
+{
+  "type": "way",
+  "id": 316556352,
+  "bounds": {
+    "minlat": 56.5032496,
+    "minlon": 85.0092746,
+    "maxlat": 56.5083689,
+    "maxlon": 85.0276951
+  },
+  "geometry": [
+    { "lat": 56.5083689, "lon": 85.0276951 },
+    { "lat": 56.5082998, "lon": 85.0275979 },
+    { "lat": 56.5082442, "lon": 85.0275053 },
+    { "lat": 56.5081829, "lon": 85.0273537 },
+    { "lat": 56.5081514, "lon": 85.0272475 },
+    { "lat": 56.5078528, "lon": 85.0261401 },
+    { "lat": 56.5077445, "lon": 85.0257385 },
+    { "lat": 56.5073566, "lon": 85.0243002 },
+    { "lat": 56.5069115, "lon": 85.0226660 },
+    { "lat": 56.5065773, "lon": 85.0214390 },
+    { "lat": 56.5065041, "lon": 85.0211700 },
+    { "lat": 56.5063972, "lon": 85.0207955 },
+    { "lat": 56.5063730, "lon": 85.0207105 },
+    { "lat": 56.5061430, "lon": 85.0198439 },
+    { "lat": 56.5058314, "lon": 85.0187071 },
+    { "lat": 56.5057632, "lon": 85.0184587 },
+    { "lat": 56.5056892, "lon": 85.0181895 },
+    { "lat": 56.5056529, "lon": 85.0180573 },
+    { "lat": 56.5054981, "lon": 85.0174941 },
+    { "lat": 56.5051595, "lon": 85.0162555 },
+    { "lat": 56.5049748, "lon": 85.0155815 },
+    { "lat": 56.5047825, "lon": 85.0148688 },
+    { "lat": 56.5043897, "lon": 85.0134492 },
+    { "lat": 56.5043326, "lon": 85.0132429 },
+    { "lat": 56.5042281, "lon": 85.0128623 },
+    { "lat": 56.5040011, "lon": 85.0120302 },
+    { "lat": 56.5039115, "lon": 85.0117049 },
+    { "lat": 56.5038530, "lon": 85.0114901 },
+    { "lat": 56.5037790, "lon": 85.0112184 },
+    { "lat": 56.5032496, "lon": 85.0092746 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1081651806,
+  "bounds": {
+    "minlat": 56.5198214,
+    "minlon": 85.0700372,
+    "maxlat": 56.5208230,
+    "maxlon": 85.0736114
+  },
+  "geometry": [
+    { "lat": 56.5198214, "lon": 85.0700372 },
+    { "lat": 56.5198394, "lon": 85.0701039 },
+    { "lat": 56.5201959, "lon": 85.0714169 },
+    { "lat": 56.5203029, "lon": 85.0718042 },
+    { "lat": 56.5206438, "lon": 85.0730383 },
+    { "lat": 56.5208230, "lon": 85.0736114 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "lanes": "2",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1182066027,
+  "bounds": {
+    "minlat": 56.5239178,
+    "minlon": 85.0845481,
+    "maxlat": 56.5239940,
+    "maxlon": 85.0847139
+  },
+  "geometry": [
+    { "lat": 56.5239940, "lon": 85.0847139 },
+    { "lat": 56.5239178, "lon": 85.0845481 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "oneway": "yes",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1201720987,
+  "bounds": {
+    "minlat": 56.5354962,
+    "minlon": 85.1216796,
+    "maxlat": 56.5426497,
+    "maxlon": 85.1351805
+  },
+  "geometry": [
+    { "lat": 56.5354962, "lon": 85.1216796 },
+    { "lat": 56.5364148, "lon": 85.1240138 },
+    { "lat": 56.5370775, "lon": 85.1256996 },
+    { "lat": 56.5376608, "lon": 85.1271281 },
+    { "lat": 56.5380533, "lon": 85.1280891 },
+    { "lat": 56.5390962, "lon": 85.1306826 },
+    { "lat": 56.5393745, "lon": 85.1313354 },
+    { "lat": 56.5394806, "lon": 85.1314775 },
+    { "lat": 56.5397168, "lon": 85.1316981 },
+    { "lat": 56.5399916, "lon": 85.1319080 },
+    { "lat": 56.5401566, "lon": 85.1320322 },
+    { "lat": 56.5403852, "lon": 85.1321940 },
+    { "lat": 56.5407261, "lon": 85.1324350 },
+    { "lat": 56.5409778, "lon": 85.1327023 },
+    { "lat": 56.5410555, "lon": 85.1328004 },
+    { "lat": 56.5412248, "lon": 85.1330047 },
+    { "lat": 56.5419548, "lon": 85.1339749 },
+    { "lat": 56.5424171, "lon": 85.1345821 },
+    { "lat": 56.5425106, "lon": 85.1347688 },
+    { "lat": 56.5425602, "lon": 85.1348906 },
+    { "lat": 56.5426121, "lon": 85.1350347 },
+    { "lat": 56.5426497, "lon": 85.1351805 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "lanes": "2",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "oneway": "no",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1203404084,
+  "bounds": {
+    "minlat": 56.5157070,
+    "minlon": 85.0553266,
+    "maxlat": 56.5164094,
+    "maxlon": 85.0585829
+  },
+  "geometry": [
+    { "lat": 56.5157070, "lon": 85.0553266 },
+    { "lat": 56.5158444, "lon": 85.0559699 },
+    { "lat": 56.5160666, "lon": 85.0570987 },
+    { "lat": 56.5161994, "lon": 85.0576983 },
+    { "lat": 56.5164094, "lon": 85.0585829 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1203404085,
+  "bounds": {
+    "minlat": 56.5116757,
+    "minlon": 85.0401917,
+    "maxlat": 56.5136341,
+    "maxlon": 85.0473424
+  },
+  "geometry": [
+    { "lat": 56.5136341, "lon": 85.0473424 },
+    { "lat": 56.5132564, "lon": 85.0459632 },
+    { "lat": 56.5127710, "lon": 85.0441908 },
+    { "lat": 56.5124518, "lon": 85.0430255 },
+    { "lat": 56.5118915, "lon": 85.0409798 },
+    { "lat": 56.5116757, "lon": 85.0401917 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1203404086,
+  "bounds": {
+    "minlat": 56.5115846,
+    "minlon": 85.0402665,
+    "maxlat": 56.5135435,
+    "maxlon": 85.0474226
+  },
+  "geometry": [
+    { "lat": 56.5115846, "lon": 85.0402665 },
+    { "lat": 56.5135435, "lon": 85.0474226 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1205303629,
+  "bounds": {
+    "minlat": 56.5080975,
+    "minlon": 85.0287963,
+    "maxlat": 56.5083312,
+    "maxlon": 85.0293310
+  },
+  "geometry": [
+    { "lat": 56.5080975, "lon": 85.0287963 },
+    { "lat": 56.5082040, "lon": 85.0291713 },
+    { "lat": 56.5082292, "lon": 85.0292265 },
+    { "lat": 56.5082698, "lon": 85.0292849 },
+    { "lat": 56.5083312, "lon": 85.0293310 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1206717130,
+  "bounds": {
+    "minlat": 56.5294297,
+    "minlon": 85.1045181,
+    "maxlat": 56.5303083,
+    "maxlon": 85.1077501
+  },
+  "geometry": [
+    { "lat": 56.5294297, "lon": 85.1045181 },
+    { "lat": 56.5294819, "lon": 85.1046910 },
+    { "lat": 56.5302046, "lon": 85.1073525 },
+    { "lat": 56.5303083, "lon": 85.1077501 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "lanes": "2",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "oneway": "no",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1206717131,
+  "bounds": {
+    "minlat": 56.5303083,
+    "minlon": 85.1077501,
+    "maxlat": 56.5354962,
+    "maxlon": 85.1216796
+  },
+  "geometry": [
+    { "lat": 56.5303083, "lon": 85.1077501 },
+    { "lat": 56.5306547, "lon": 85.1090777 },
+    { "lat": 56.5308736, "lon": 85.1098609 },
+    { "lat": 56.5310883, "lon": 85.1105760 },
+    { "lat": 56.5318833, "lon": 85.1125673 },
+    { "lat": 56.5347256, "lon": 85.1197256 },
+    { "lat": 56.5354962, "lon": 85.1216796 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "lanes": "2",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "oneway": "no",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1207494073,
+  "bounds": {
+    "minlat": 56.5091774,
+    "minlon": 85.0309070,
+    "maxlat": 56.5106570,
+    "maxlon": 85.0363860
+  },
+  "geometry": [
+    { "lat": 56.5106570, "lon": 85.0363860 },
+    { "lat": 56.5104768, "lon": 85.0357207 },
+    { "lat": 56.5102421, "lon": 85.0348477 },
+    { "lat": 56.5096986, "lon": 85.0328220 },
+    { "lat": 56.5094880, "lon": 85.0320464 },
+    { "lat": 56.5091774, "lon": 85.0309070 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "overtaking": "no",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1207494074,
+  "bounds": {
+    "minlat": 56.5109035,
+    "minlon": 85.0377066,
+    "maxlat": 56.5111420,
+    "maxlon": 85.0386112
+  },
+  "geometry": [
+    { "lat": 56.5109035, "lon": 85.0377066 },
+    { "lat": 56.5110274, "lon": 85.0381757 },
+    { "lat": 56.5111420, "lon": 85.0386112 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "maxspeed": "60",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk road",
+    "name:ru": "Иркутский тракт",
+    "name:zh": "伊尔库茨克大道",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "trolley_wire": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1390277809,
+  "bounds": {
+    "minlat": 56.5219093,
+    "minlon": 85.0774220,
+    "maxlat": 56.5239178,
+    "maxlon": 85.0845481
+  },
+  "geometry": [
+    { "lat": 56.5219093, "lon": 85.0774220 },
+    { "lat": 56.5221007, "lon": 85.0780934 },
+    { "lat": 56.5223081, "lon": 85.0788208 },
+    { "lat": 56.5239178, "lon": 85.0845481 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "highway:category": "ru:III",
+    "name": "Иркутский тракт",
+    "name:en": "Irkutsk Road",
+    "name:ru": "Иркутский тракт",
+    "old_ref": "Р-400",
+    "ref": "69К-1",
+    "source:highway:category": "http://tomskavtodor.ru/wp-content/uploads/2018/10/----80-ot-26.09.2018-pridorozhnyie-polosyi-s-pechatyu-merged.pdf",
+    "surface": "asphalt"
+  }
+}
+
+  ]
+}

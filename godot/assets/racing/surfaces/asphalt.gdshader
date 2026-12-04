@@ -10,6 +10,7 @@ uniform float wetness = 0.0;
 uniform float frost = 0.0;
 uniform float dry_normal = 0.82;
 
+#include "res://assets/racing/surfaces/collapse_cut.gdshaderinc"
 varying vec2 world_xz;
 
 void vertex() {
@@ -17,6 +18,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (collapse_cut.z > 0.0 && inside_collapse(world_xz)) {
+		discard;
+	}
 	vec2 uv = UV / tile_m;
 	// A second, low-frequency sample of the scanned surface breaks up long runs of tiling.
 	float wear = textureLod(wear_map, world_xz / 26.0 + vec2(0.37, 0.73), 4.0).r;

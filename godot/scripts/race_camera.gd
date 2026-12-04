@@ -99,6 +99,11 @@ func chase(who: RaceRider, pos: Vector3, forward: Vector3, rear: bool, snap: boo
 	look_at(look, Vector3.UP)
 	roll = lerpf(roll, -who.drift_dir * who.drift_blend * float(C.drift_roll), 1.0 - exp(-float(C.roll_response) * dt))
 	rotate_object_local(Vector3.FORWARD, roll)
+	# трюк в воздухе и отдача посадки (race_rider.trick_cam): лёгкий крен и тангаж вслед вращению, прибавка обзора
+	if who.trick_cam.length_squared() > 0.000001:
+		rotate_object_local(Vector3.FORWARD, who.trick_cam.z)
+		rotate_object_local(Vector3.RIGHT, who.trick_cam.x)
+		fov += who.trick_cam.y
 	var shake := float(Opts.v("shake")) if RaceSave.v("camera_shake") else 0.0
 	if shake > 0.0:
 		rotate_object_local(Vector3.RIGHT, -float(C.impact_pitch) * trauma * trauma)
@@ -106,6 +111,8 @@ func chase(who: RaceRider, pos: Vector3, forward: Vector3, rear: bool, snap: boo
 
 	var periphery := smoothstep(float(C.blur_start), float(C.blur_full), filtered_speed)
 	var amount := periphery * (1.0 + float(C.blur_boost) * boost)
+	if who.race != null and who.race.track.id == "irkutsky_trakt":
+		amount *= 1.0 + 0.23 * periphery + 0.12 * boost
 	screen.visible = amount > 0.006 and bool(RaceSave.v("speed_blur"))
 	if screen.visible:
 		blur_material.set_shader_parameter("span", float(C.blur_span) * amount)

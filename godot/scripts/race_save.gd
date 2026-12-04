@@ -74,19 +74,36 @@ static func best(track: String, mode: String) -> float:
 	_load()
 	return float((data["records"] as Dictionary).get(track, {}).get(mode, 0.0))
 
+static func _keyboard_map() -> Dictionary:
+	var binds: Dictionary = data["binds"]
+	var keys := {}
+	for action in RaceData.ACTIONS:
+		var id: String = action[0]
+		var saved = binds.get(id)
+		keys[id] = saved.duplicate() if saved is Array and not saved.is_empty() else action[2].duplicate()
+	if not binds.has("race_trick"):
+		var used := {}
+		for id in keys:
+			if id == "race_trick":
+				continue
+			for key in keys[id]:
+				used[int(key)] = true
+		for key: int in [KEY_R, KEY_T, KEY_G, KEY_V, KEY_Z, KEY_B, KEY_N, KEY_H, KEY_J, KEY_K, KEY_L]:
+			if not used.has(key):
+				keys["race_trick"] = [key]
+				break
+	return keys
+
 ## гоночные действия: по умолчанию + переназначенные клавиши
 static func setup_actions() -> void:
 	_load()
+	var by_action := _keyboard_map()
 	for a in RaceData.ACTIONS:
 		var nm: String = a[0]
 		if not InputMap.has_action(nm):
 			InputMap.add_action(nm, 0.2)
 		InputMap.action_erase_events(nm)
-		var keys: Array = a[2]
-		var bound = (data["binds"] as Dictionary).get(nm)
-		if bound is Array and not (bound as Array).is_empty():
-			keys = bound
-		for k in keys:
+		for k in by_action[nm]:
 			var e := InputEventKey.new()
 			@warning_ignore("int_as_enum_without_cast")
 			e.physical_keycode = int(k)
@@ -119,11 +136,7 @@ static func keys_of(action: String) -> Array:
 ## переназначить: клавиша key — действию action. Если она была у другого гоночного действия — меняются местами.
 static func rebind(action: String, key: int) -> String:
 	_load()
-	var binds: Dictionary = data["binds"]
-	var cur := {}
-	for a in RaceData.ACTIONS:
-		var nm: String = a[0]
-		cur[nm] = binds.get(nm, a[2]).duplicate()
+	var cur := _keyboard_map()
 	var swapped := ""
 	for nm in cur:
 		if nm != action and (cur[nm] as Array).has(key):
